@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>尾牙賓果 v3 管理員端 — 主持控制台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --bg:#fdf2f4; --bg2:#fff; --surface:#fff; --surface2:#fff1f2; --ink:#2a1218; --muted:#7a5a61; --line:#f3cbd2;
+  --red:#c81e3a; --red-d:#9f1230; --gold:#b45309; --gold-bg:#fef3c7; --teal:#0f766e; --teal-bg:#ccfbf1; --purple:#6d28d9;
+  --cell:#fff; --cell-marked:#ffe4e6; --cell-free:#0f766e; --cell-double:#fef3c7; --cell-gold:#fde68a;
+  --mark-0:#ffe4e6; --mark-4:#fecdd3; --mark-5:#fda4af; --mark-6:#fb7185; --line4:#fb7185; --line5:#e11d48; --line6:#9f1230;
+  --shadow:0 10px 30px rgba(159,18,48,.12); --radius:20px;
+}
+@media(prefers-color-scheme:dark){
+  :root{ --bg:#140a10; --bg2:#1d0f16; --surface:#22131b; --surface2:#2d1822; --ink:#fff1f2; --muted:#c4a6ad; --line:#4a2633; --red:#fb4d6d; --red-d:#e11d48; --gold:#fbbf24; --gold-bg:#451a03; --teal:#2dd4bf; --teal-bg:#042f2e; --cell:#2d1822; --cell-marked:#e11d48; --cell-double:#451a03; --cell-gold:#78350f; --shadow:0 10px 30px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,input{min-height:44px;font-family:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:12px 16px 36px}
+.hero{padding:8px 0 2px}
+.eyebrow{display:inline-flex;gap:6px;align-items:center;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;letter-spacing:.08em;padding:6px 10px;border-radius:999px}
+h1{font-family:"Noto Serif TC",serif;font-size:clamp(27px,4.6vw,42px);line-height:1.12;margin:10px 0 6px}
+h1 em{font-style:normal;color:var(--red)}
+.lede{font-size:15px;line-height:1.65;color:var(--muted);max-width:980px;margin:0}
+.hero-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pill{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700}
+.pill b{color:var(--red)}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:16px;margin-top:20px}
+.layout>*,.two>*{min-width:0}
+@media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
+.card{max-width:100%;overflow:hidden}
+@media(max-width:480px){.wrap{padding:12px 10px 40px}.card{padding:14px}.stats{min-width:0}.big-ball{width:80px;height:80px;flex-basis:80px}}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.card h2{margin:0 0 6px;font-size:20px}.card h3{margin:0 0 8px;font-size:16px}
+.sub{color:var(--muted);font-size:14px;line-height:1.6;margin:0}
+.game-top{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.big-ball{width:92px;height:92px;flex:0 0 92px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;text-align:center;box-shadow:0 8px 0 var(--red-d);transition:transform .2s}
+.big-ball.pop{transform:scale(1.12) rotate(-4deg)}
+.big-ball small{display:block;font-size:11px;letter-spacing:.15em;opacity:.9}.big-ball strong{font-size:38px;line-height:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1;min-width:200px}
+.stat{background:var(--surface2);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px;line-height:1}.stat span{font-size:12px;color:var(--muted);font-weight:700}
+.progress{height:10px;background:var(--surface2);border-radius:999px;overflow:hidden;margin:14px 0 4px}.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--red),#f59e0b);width:0%;transition:width .5s}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:700}
+.board-wrap{position:relative;max-width:470px;margin:14px auto 10px}
+.board{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:0}
+.cell{aspect-ratio:1;border-radius:9px;border:1.5px solid var(--line);background:var(--cell);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:clamp(26px,8.5vw,36px);line-height:1;position:relative;transition:all .25s;user-select:none;padding:0}
+.cell small{font-size:8px;font-weight:700;letter-spacing:.02em;opacity:.9;line-height:1.1;margin-top:1px}
+.shape-frames{position:absolute;inset:0;pointer-events:none;z-index:6}
+.shape-frame{position:absolute;border:4px solid var(--teal);border-radius:14px;background:rgba(15,118,110,.07);box-shadow:0 0 0 2px var(--surface),0 0 0 5px var(--teal),0 6px 18px rgba(15,118,110,.35)}
+.shape-frame.frame-sq2{border-color:#7c3aed;background:rgba(124,58,237,.08);box-shadow:0 0 0 2px var(--surface),0 0 0 5px #a78bfa,0 6px 18px rgba(124,58,237,.4)}
+.frame-sq2 .shape-frame-tag{background:#7c3aed}
+.shape-frame.frame-frame{border-color:#b45309;background:rgba(245,158,11,.08);box-shadow:0 0 0 2px var(--surface),0 0 0 5px #f59e0b,0 6px 18px rgba(245,158,11,.4)}
+.shape-frame-tag{position:absolute;top:-13px;left:8px;background:var(--teal);color:#fff;font-size:11px;font-weight:900;line-height:1;padding:4px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.frame-frame .shape-frame-tag{background:#b45309}
+.shape-frame.frame-corners{border-color:#0284c7;background:rgba(2,132,199,.10);box-shadow:0 0 0 2px var(--surface),0 0 0 4px #38bdf8,0 4px 12px rgba(2,132,199,.4)}
+.frame-corners .shape-frame-tag{background:#0284c7}
+.shape-frame.is-x{border:0;background:transparent;box-shadow:none;overflow:visible}
+.shape-frame.is-x svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
+.shape-frame.is-x .shape-frame-tag{background:#a21caf;z-index:2}
+.shape-frame.is-plus{border:0;background:transparent;box-shadow:none;overflow:visible}
+.shape-frame.is-plus svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
+.shape-frame.is-plus .shape-frame-tag{background:var(--teal);z-index:2}
+.cell.marked{background:var(--mark-0);color:#881337;border-color:#fb7185;transform:scale(.97)}
+.cell.marked::after{content:"✓";position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.85);color:#be123c;font-size:10px;font-weight:900;display:grid;place-items:center;line-height:1}
+.cell.double{background:var(--cell-double);border-color:#f59e0b}
+.cell.double.marked{background:#fde68a;color:#78350f;border-color:#d97706}
+.cell.gold{background:var(--cell-gold);border-color:#f59e0b}
+.cell.gold.marked{background:#fcd34d;color:#78350f;border-color:#b45309}
+.cell.near{animation:pulse 1s infinite;border-color:var(--red);border-width:2.5px}
+.cell.line-done{outline:4px solid var(--line5);outline-offset:-4px}
+.cell.line-5{background:var(--mark-5);color:#881337;outline:4px solid var(--line5);outline-offset:-4px}
+.cell.line-6{background:var(--mark-6);color:#4c0519;outline:5px solid var(--line6);outline-offset:-5px;box-shadow:0 0 0 2px #fbbf24,inset 0 0 0 2px #fbbf24}
+.cell.shape-done{outline:4px solid var(--teal);outline-offset:-4px}
+.cell.line-done.shape-done{box-shadow:inset 0 0 0 3px var(--teal)}
+.cell.line-6.shape-done{box-shadow:0 0 0 2px #fbbf24,inset 0 0 0 3px var(--teal)}
+.line-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bd-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.bd-row:last-child{border:0}
+.bd-row b{white-space:nowrap}
+.bd-total{display:flex;justify-content:space-between;padding:10px 0 2px;font-size:16px;font-weight:900;border-top:2px solid var(--ink);margin-top:4px}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(200,30,58,.35)}50%{box-shadow:0 0 0 6px rgba(200,30,58,0)}}
+.board.quake{animation:quakeShake .65s ease-in-out}
+@keyframes quakeShake{0%,100%{transform:translate(0,0)}15%{transform:translate(-7px,3px) rotate(-.6deg)}30%{transform:translate(6px,-4px)}45%{transform:translate(-5px,-3px) rotate(.5deg)}60%{transform:translate(5px,3px)}75%{transform:translate(-3px,1px)}90%{transform:translate(2px,-1px)}}
+@media(prefers-reduced-motion:reduce){.cell.near{animation:none}.big-ball{transition:none}.board.quake{animation:none}}
+.legend{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.legend span{padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);font-weight:700}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.controls .primary{grid-column:1/-1}
+.btn{border:0;border-radius:14px;padding:12px 14px;font-weight:900;font-size:15px;cursor:pointer;background:var(--surface2);color:var(--ink);border:1.5px solid var(--line)}
+.btn.primary{background:var(--red);color:#fff;font-size:17px;padding:16px;border-color:var(--red);box-shadow:0 6px 0 var(--red-d)}
+.btn.primary:active{transform:translateY(3px);box-shadow:0 3px 0 var(--red-d)}
+.btn.gold{background:#f59e0b;color:#451a03;border-color:#f59e0b}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.toggle-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.toggle-row label{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1.5px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;min-height:44px;cursor:pointer}
+.history{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;min-height:32px}
+.history span{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:900}
+.history span:last-child{background:var(--red);color:#fff;transform:scale(1.15)}
+.history span.lucky-pick{background:var(--teal);color:#fff}
+.lucky-log{margin-top:8px;display:grid;gap:6px}
+.lucky-log .entry{background:var(--teal-bg);border:1.5px solid var(--teal);border-radius:12px;padding:9px 12px;font-size:13px;font-weight:700;line-height:1.55}
+.lucky-log .empty{font-size:13px;color:var(--muted)}
+.lucky-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+.lucky-grid button{min-height:52px;font-size:17px;font-weight:900;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);cursor:pointer;padding:4px 2px}
+.lucky-grid button small{display:block;font-size:9px;font-weight:700;color:var(--red)}
+.lucky-grid button.mine{border-color:var(--red);border-width:2.5px;background:var(--surface)}
+.lucky-grid button:active{transform:scale(.94)}
+.test-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.test-row:last-child{border:0}
+.pass{color:var(--teal);font-weight:900;white-space:nowrap}.fail{color:var(--red);font-weight:900;white-space:nowrap}
+.player-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.player-row:last-child{border:0}
+.pdot{width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:#9ca3af}
+.pdot.on{background:#22c55e}
+.pid{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:1px 5px;white-space:nowrap}
+.merge-badge{font-size:11px;font-weight:900;background:var(--gold-bg);color:var(--gold);border-radius:999px;padding:2px 7px;white-space:nowrap}
+.alert{margin-top:12px;border-radius:14px;padding:12px 14px;font-weight:700;font-size:14px;line-height:1.6;display:none}
+.alert.show{display:block}
+.alert.near-alert{background:#fff7ed;border:1.5px solid #fdba74;color:#9a3412}
+.alert.win-alert{background:var(--gold-bg);border:1.5px solid #f59e0b;color:var(--gold)}
+@media(prefers-color-scheme:dark){.alert.near-alert{background:#431407;color:#fed7aa}}
+@media(prefers-color-scheme:dark){
+  .cell.marked{color:#ffe4e6}
+  .cell.line-5{color:#ffe4e6}
+  .cell.line-6{color:#fff1f2}
+  .cell.double.marked,.cell.gold.marked{color:#fef3c7}
+}
+.lb-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.lb-row:last-child{border:0}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;flex:0 0 36px;font-size:14px}
+.lb-main{flex:1;min-width:0}.lb-main b{font-size:14px}.lb-bar{height:6px;background:var(--surface2);border-radius:999px;overflow:hidden;margin-top:4px}.lb-bar i{display:block;height:100%;background:var(--red)}
+.lb-score{font-weight:900;font-size:15px}
+.you{ background:var(--surface2); border-radius:12px; padding-left:8px; padding-right:8px; margin:0 -8px;}
+.milestone{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px;line-height:1.55}
+.milestone:last-child{border:0}.milestone .dot{width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--line);display:grid;place-items:center;font-size:13px}
+.milestone.done .dot{background:var(--teal);color:#fff;border-color:var(--teal)}
+.section{margin-top:12px}
+.prize-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.prize{border:1.5px solid var(--line);border-radius:16px;padding:14px;background:var(--surface2)}
+.prize b{font-size:28px;display:block;line-height:1}.prize strong{display:block;margin:6px 0 4px;font-size:15px}.prize p{margin:0;font-size:13px;color:var(--muted);line-height:1.55}
+.timeline{display:grid;gap:0;margin-top:10px}
+.tl{display:grid;grid-template-columns:74px 22px 1fr;gap:10px}
+.tl-time{font-weight:900;font-size:13px;text-align:right;padding-top:2px;color:var(--red)}
+.tl-dot{display:flex;flex-direction:column;align-items:center}.tl-dot i{width:14px;height:14px;border-radius:50%;background:var(--red);flex:0 0 14px;margin-top:3px}.tl-dot::after{content:"";width:2px;flex:1;background:var(--line)}
+.tl:last-child .tl-dot::after{display:none}
+.tl-body{padding-bottom:16px}.tl-body b{font-size:15px}.tl-body p{margin:2px 0 0;color:var(--muted);font-size:14px;line-height:1.6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.two{grid-template-columns:1fr}}
+ul.clean{margin:8px 0 0;padding-left:20px;line-height:1.8;font-size:14px;color:var(--muted)} ul.clean b{color:var(--ink)}
+details{border:1.5px solid var(--line);border-radius:14px;padding:6px 14px;margin-top:8px;background:var(--surface)}
+summary{font-weight:900;cursor:pointer;padding:10px 0;min-height:44px;display:flex;align-items:center}
+.q-item{padding:10px 0;border-top:1px dashed var(--line);font-size:14px;line-height:1.6}.q-item:first-of-type{border:0}
+.tag{font-size:11px;font-weight:900;padding:3px 7px;border-radius:999px;background:var(--ink);color:var(--bg);vertical-align:2px}
+.tag.fun{background:#f59e0b;color:#451a03}
+.overlay{position:fixed;inset:0;background:rgba(20,5,10,.72);display:none;place-items:end center;z-index:50;padding:12px}
+.overlay.show{display:grid}
+.quiz{background:var(--surface);color:var(--ink);width:min(560px,100%);border-radius:22px;padding:20px;max-height:92vh;overflow:auto}
+.quiz-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.timer-ring{font-weight:900;font-size:20px;background:var(--red);color:#fff;border-radius:999px;padding:6px 14px;min-width:74px;text-align:center}
+.quiz h3{font-size:20px;line-height:1.5;margin:14px 0}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;border:1.5px solid var(--line);background:var(--surface2);border-radius:14px;padding:14px;font-weight:700;font-size:15px;cursor:pointer;width:100%}
+.opt.correct{background:var(--teal);color:#fff;border-color:var(--teal)}
+.opt.wrong{background:var(--red);color:#fff;border-color:var(--red)}
+.quiz-result{margin-top:12px;font-weight:700;line-height:1.6;font-size:14px;display:none}.quiz-result.show{display:block}
+#confetti{position:fixed;inset:0;width:100%;height:100%;max-width:100vw;pointer-events:none;z-index:60}
+html,body{overflow-x:hidden}
+.footer-note{font-size:13px;color:var(--muted);line-height:1.7;text-align:center;margin-top:20px}
+.game-card{grid-column:1/-1}
+.side-stack{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:start}
+@media(max-width:820px){.side-stack{grid-template-columns:1fr}}
+.hud{display:flex;gap:12px;align-items:stretch}
+.hud .big-ball{width:84px;height:84px;flex:0 0 84px;align-self:center}
+.hud .big-ball strong{font-size:34px}
+.hud-grid{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.hud-item{background:var(--surface2);border-radius:12px;padding:7px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.hud-item span{font-size:11px;color:var(--muted);font-weight:700;line-height:1.2}
+.hud-item b{font-size:19px;line-height:1.15}
+.hud-item.hud-rank{border:2px solid var(--red);background:var(--surface)}
+.hud-item.hud-rank b{color:var(--red);font-size:21px}
+.rank-line{margin:10px 0 0;font-size:13.5px;font-weight:700;line-height:1.6}
+.board-stage{display:grid;grid-template-columns:262px minmax(0,1fr) 282px;gap:12px;align-items:start;margin-top:6px}
+.swatch{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:6px;border:2px solid var(--line)}
+.swatch.s0{background:var(--mark-0);border-color:#fb7185}.swatch.s4{background:var(--mark-4);border-color:var(--line4)}.swatch.s5{background:var(--mark-5);border-color:var(--line5)}.swatch.s6{background:var(--mark-6);border-color:var(--line6)}
+.sheet-total{display:flex;align-items:baseline;justify-content:space-between;background:var(--surface);border:2px solid var(--red);border-radius:12px;padding:8px 10px}
+.sheet-total span{font-size:12px;font-weight:700;color:var(--muted)}
+.sheet-total b{font-size:26px;color:var(--red);line-height:1}
+.sheet-row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.sheet-row:last-child{border:0}
+.sheet-row .cnt{color:var(--muted);font-weight:700;white-space:nowrap}
+.sheet-row b{white-space:nowrap}
+.sheet-sub{display:flex;justify-content:space-between;font-size:13px;font-weight:900;padding:7px 0 2px}
+.board-center{min-width:0}
+.board-center .board-wrap{margin-top:2px}
+.rail{background:var(--surface2);border:1.5px solid var(--line);border-radius:16px;padding:12px;font-size:13px}
+.rail h4{margin:0 0 8px;font-size:13px;letter-spacing:.02em}
+.rail-divider{height:1px;background:var(--line);margin:12px 0}
+.rail-row{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.rail-row:last-child{border:0}
+.rail-row .medal{font-size:16px;flex:0 0 20px;text-align:center}
+.rail-row .rname{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail-row .rscore{font-weight:900;white-space:nowrap}
+.rail-kv{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px}
+.rail-kv b{white-space:nowrap}
+.rail-note{font-size:12px;color:var(--muted);line-height:1.55;margin:6px 0 0}
+.rail-shape{display:flex;justify-content:space-between;gap:6px;padding:4px 0;font-size:12.5px;font-weight:700}
+.rail-shape .dotc{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+@media(max-width:900px){
+  .board-stage{grid-template-columns:1fr 1fr;grid-template-areas:"center center" "left right"}
+  .board-center{grid-area:center}.rail-left{grid-area:left}.rail-right{grid-area:right}
+}
+@media(max-width:560px){
+  .hud{gap:8px}.hud .big-ball{width:68px;height:68px;flex-basis:68px}.hud .big-ball strong{font-size:28px}
+  .hud-grid{grid-template-columns:repeat(3,1fr);gap:5px}.hud-item{padding:6px 4px}.hud-item b{font-size:16px}.hud-item.hud-rank b{font-size:17px}
+  .board-stage{grid-template-columns:1fr;grid-template-areas:"center" "left" "right";gap:8px}.rail{padding:10px}
+  .hero{padding:2px 0 0}
+  .eyebrow{font-size:11px;padding:4px 8px}
+  h1{font-size:24px;margin:6px 0 4px}
+  .lede{font-size:13px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hero-meta{margin-top:6px;gap:4px}
+  .pill{padding:5px 8px;font-size:12px}
+  .layout{margin-top:10px}
+  .game-card{padding:12px}
+  .hud2-row{padding:5px 8px;gap:5px}
+  .hud2-row .big-ball{width:44px;height:44px;flex-basis:44px}
+  .hud2-row .big-ball strong{font-size:21px}
+  .hud2-chip{font-size:12px}.hud2-chip b{font-size:15px}.hud2-chip.rank b{font-size:16px}
+  .hud2-top3{font-size:12.5px}
+  .progress{margin:8px 0 3px}
+  .sheet-total{padding:6px 8px}.sheet-total b{font-size:22px}
+  .sheet-sub{padding:5px 0 1px;font-size:12.5px}
+  .sheet-row{padding:4px 0;font-size:12.5px}
+  .rail h4{margin-bottom:5px}
+  .rail-divider{margin:8px 0}
+  .board-wrap{margin:8px auto 6px}
+}
+.hud2{display:grid;gap:6px}
+.hud2-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface2);border:1.5px solid var(--line);border-radius:14px;padding:7px 10px}
+.hud2-row .big-ball{width:52px;height:52px;flex:0 0 52px;box-shadow:0 4px 0 var(--red-d)}
+.hud2-row .big-ball small{font-size:9px}
+.hud2-row .big-ball strong{font-size:24px}
+.hud2-chip{font-size:13px;font-weight:700;white-space:nowrap}
+.hud2-chip b{font-size:17px}
+.hud2-chip.rank b{color:var(--red);font-size:19px}
+.hud2-sep{color:var(--line);font-weight:900}
+.hud2-top3{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud2-top3 b{color:var(--ink)}
+@media(max-width:520px){.hud2-top3{white-space:normal}}
+.rail .bd-row{font-size:12.5px;padding:5px 0;flex-wrap:wrap}
+.rail .bd-total{font-size:14px;padding:7px 0 0}
+.rail .legend span{font-size:11px;padding:4px 6px}
+.kbd{background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-weight:700}
+.score-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.score-table th,.score-table td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line)}
+.score-table th{background:var(--surface2);font-size:13px}
+.score-table td b{font-size:18px}
+.score-table tr.hl td{background:var(--gold-bg);font-weight:900}
+.host-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.host-row:last-child{border:0}
+.host-row.lagging{background:#fff7ed;border-radius:12px;padding-left:8px;padding-right:8px;margin:0 -8px}
+@media(prefers-color-scheme:dark){.host-row.lagging{background:#431407}}
+.lag-badge{font-size:11px;font-weight:900;background:var(--red);color:#fff;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.pick-btn{min-height:40px;border:0;border-radius:999px;padding:8px 12px;font-weight:900;background:var(--teal);color:#fff;cursor:pointer;font-size:13px;white-space:nowrap}
+.pick-btn:disabled{opacity:.4;cursor:not-allowed;background:var(--muted)}
+.dist{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.dist span{flex:1;min-width:62px;text-align:center;background:var(--surface2);border-radius:12px;padding:8px 4px;font-size:12px;font-weight:700}
+.dist b{display:block;font-size:20px}
+.sim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-top:12px}
+.sim-player{border:1.5px solid var(--line);border-radius:14px;padding:10px;background:var(--surface2);font-size:12px;line-height:1.5;min-width:0}
+.sim-player b{font-size:13px}
+.sim-player .sp-lines{font-size:22px;font-weight:900;line-height:1.1}
+.sim-player.low{border-color:var(--red);border-width:2.5px;background:#fff7ed}
+@media(prefers-color-scheme:dark){.sim-player.low{background:#431407}}
+.sim-player.top{border-color:#f59e0b;border-width:2.5px}
+.sim-tier{font-size:11px;font-weight:900;border-radius:999px;padding:2px 7px;background:var(--surface);border:1px solid var(--line);white-space:nowrap}
+.game-secondary{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin-top:4px}
+@media(max-width:700px){.game-secondary{grid-template-columns:1fr}}
+details.fold{padding:0 18px 4px}
+details.fold>summary{font-size:17px;font-weight:900;padding:15px 0;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"展開 \25BE";margin-left:auto;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+details.fold[open ]>summary::after{content:"收合 \25B4"}
+.fold-body{padding:2px 0 14px;border-top:1px dashed var(--line)}
+.fold-body .score-table{margin-top:6px}
+@media(min-width:1101px){.side-stack{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:821px) and (max-width:1100px){.side-stack{grid-template-columns:1fr 1fr}.side-stack>section:first-child{grid-column:1/-1}}
+#milestones{display:grid;gap:0}
+.milestone{padding:5px 0;gap:8px;font-size:13px}
+.milestone .dot{width:22px;height:22px;flex-basis:22px;font-size:11px}
+.rail-note{margin:4px 0 0}
+@media(min-width:901px){
+  .wrap{padding-top:6px}
+  .hero{padding:2px 0 0}
+  .eyebrow{font-size:11px;padding:4px 9px}
+  h1{font-size:27px;line-height:1.08;margin:5px 0 3px}
+  .lede{font-size:13.5px;line-height:1.5}
+  .hero-meta{margin-top:5px;gap:5px}
+  .pill{padding:4px 9px;font-size:12px}
+  .layout{margin-top:8px}
+  .card{padding:12px 14px}
+  .hud2{gap:5px}
+  .hud2-row{padding:5px 8px}
+  .hud2-row .big-ball{width:40px;height:40px;flex-basis:40px;box-shadow:0 3px 0 var(--red-d)}
+  .hud2-row .big-ball strong{font-size:20px}
+  .hud2-row .big-ball small{font-size:8px}
+  .progress{margin:6px 0 2px;height:8px}
+  .progress-label{font-size:11px}
+  .board-stage{margin-top:2px}
+  .board-center .board-wrap{max-width:388px;margin:2px auto 4px}
+  .board-center .controls{margin-top:4px;gap:6px}
+  .board-center .controls .btn{padding:9px 12px;font-size:15px;min-height:40px}
+  .board-center .controls .btn.primary{padding:10px 12px;font-size:16px}
+  .board-center #btnDraw{padding:10px 12px !important}
+}
+
+/* === 正式多人版新增：登入 / 主持控制台 / 同步狀態 === */
+.host-only{display:none!important}
+body.host .host-only{display:block!important}
+body.host .player-only{display:none!important}
+body.host .rail{display:none}
+body.host .board-stage{grid-template-columns:1fr}
+.login-box{background:var(--surface2);border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.login-row{display:flex;gap:8px;flex-wrap:wrap}
+.login-row input{flex:1;min-width:120px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--surface);color:var(--ink)}
+.login-row input.table-in{flex:0 1 110px;min-width:90px}
+.conn-status{font-size:13px;font-weight:700;color:var(--muted);margin-top:8px;line-height:1.6}
+.conn-status.err{color:var(--red)}
+.user-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--teal-bg);border:1.5px solid var(--teal);border-radius:14px;padding:9px 12px;margin-bottom:12px;font-weight:700;font-size:14px}
+.user-bar .spacer{flex:1}
+.link-btn{background:none;border:0;color:var(--teal);font-weight:900;cursor:pointer;font-size:13px;padding:6px 4px;min-height:44px;text-decoration:underline}
+.host-bar{background:#fff7ed;border:2px solid #f59e0b;border-radius:16px;padding:12px;margin-bottom:12px}
+@media(prefers-color-scheme:dark){.host-bar{background:#431407}}
+.host-bar h3{margin:0 0 8px;font-size:15px}
+.host-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.host-btns .btn{padding:10px 8px;font-size:14px}
+.btn.danger{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.armed{background:#7c2d12!important;color:#fff!important;border-color:#7c2d12!important}
+.btn.pulse{animation:pulse 1s infinite}
+.sync-banner{display:none;margin-top:10px;border-radius:14px;padding:12px 14px;font-weight:900;font-size:15px;line-height:1.6;text-align:center;background:var(--gold-bg);border:2px solid #f59e0b;color:var(--gold)}
+.sync-banner.show{display:block}
+.player-status{text-align:center;font-weight:900;font-size:15px;padding:12px;border-radius:14px;background:var(--surface2);border:1.5px dashed var(--line);grid-column:1/-1}
+.del-btn{min-height:36px;border:0;border-radius:999px;padding:6px 10px;font-weight:900;background:var(--red);color:#fff;cursor:pointer;font-size:12px;white-space:nowrap}
+.rules-pre{background:var(--ink);color:var(--bg);border-radius:12px;padding:12px;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+/* 管理員端：未登入管理員帳號前，只看得到登入框（題庫/部署/控制台都鎖住） */
+body.admin:not(.host) .hud2,body.admin:not(.host) .progress,body.admin:not(.host) .progress-label,
+body.admin:not(.host) .sync-banner,body.admin:not(.host) .board-stage,body.admin:not(.host) .legend,
+body.admin:not(.host) .alert,body.admin:not(.host) .toggle-row,body.admin:not(.host) .game-secondary,
+body.admin:not(.host) .side-stack,body.admin:not(.host) details.fold,body.admin:not(.host) .footer-note{display:none!important}
+</style>
+</head>
+<body class="admin">
+<canvas id="confetti"></canvas>
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">管理員端 · 只有你用這頁主持，玩家開 index.html</span>
+    <h1>主持控制台，<br><em>你按的每一下全場同步。</em></h1>
+    <p class="lede">這一頁是<b style="color:var(--ink)">管理員／主持專用</b>，不要把連結給玩家（玩家開 <b style="color:var(--ink)">index.html</b>）。用你原本的管理員帳號登入後，抽號、問答、幸運兒、金格加抽、結算都在這裡操作，全場手機即時同步；你不會被算進玩家人數。</p>
+    <div class="hero-meta">
+      <span class="pill">👥 規模 <b>40–50 人</b></span>
+      <span class="pill">⏱ 一場 <b>約 12 分鐘</b></span>
+      <span class="pill">🎲 <b>抽 20 號停</b></span>
+      <span class="pill">📏 <b>5連 25 · 6連 50</b>（4連不算）</span>
+      <span class="pill">🎯 里程碑 <b>40 / 65 / 95 分</b></span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- GAME -->
+    <section class="card game-card" aria-label="遊戲盤面">
+      <div class="login-box" id="loginBox">
+        <h3 style="margin:0 0 8px">🎙 管理員登入</h3>
+        <div class="login-row" id="hostLoginForm">
+          <input id="inHostEmail" type="email" placeholder="管理員 Email" autocomplete="username">
+          <input id="inHostPwd" type="password" placeholder="密碼" autocomplete="current-password">
+          <button class="btn gold" id="btnHostLogin">管理員登入</button>
+        </div>
+        <div class="conn-status" id="connStatus">用你原本的管理員帳號登入。玩家不要開這一頁，他們開 index.html 輸入名字就能玩。</div>
+      </div>
+      <div class="user-bar" id="userBar" style="display:none">
+        <span id="userBarText">—</span><span class="spacer"></span>
+        <button class="link-btn" id="btnLogout" type="button">登出</button>
+      </div>
+
+      <div class="host-bar host-only" id="hostBar">
+        <h3>🎙 主持控制台（你按的每一下，全場手機同步）</h3>
+        <div class="host-btns">
+          <button class="btn primary" id="btnHostStart" style="box-shadow:none">▶ 開始本場</button>
+          <button class="btn" id="btnHostQuiz">❓ 出問答題</button>
+          <button class="btn" id="btnHostLucky2" style="background:var(--teal);color:#fff;border-color:var(--teal)">🍀 幸運兒時刻</button>
+          <button class="btn gold" id="btnHostGold" disabled>⭐ 金格加抽</button>
+          <button class="btn" id="btnHostExtend">＋延長 5 號</button>
+          <button class="btn" id="btnHostEnd">🏁 結算</button>
+          <button class="btn" id="btnHostReset">↺ 重置本場</button>
+          <button class="btn danger" id="btnHostClear">🗑 清除所有玩家</button>
+        </div>
+        <div class="toggle-row">
+          <label><input type="checkbox" id="chkAuto"> 自動抽號（每 25 秒）</label>
+          <span class="conn-status" id="hostStatus" style="margin:0"></span>
+        </div>
+      </div>
+
+      <div class="hud2" aria-label="本場資訊與排名">
+        <div class="hud2-row">
+          <div class="big-ball" id="bigBall"><div><small>最新號碼</small><strong id="bigNum">—</strong></div></div>
+          <span class="hud2-chip rank">🎙 <b id="statRank">未登入</b></span><span class="hud2-sep">·</span>
+          <span class="hud2-chip">最高 <b id="statScore">—</b> 分</span><span class="hud2-sep">·</span>
+          <span class="hud2-chip"><b id="statLines">0 條</b></span><span class="hud2-sep">·</span>
+          <span class="hud2-chip">已抽 <b><span id="hudDrawn">0</span>/<span id="hudLimit">20</span></b></span><span class="hud2-sep">·</span>
+          <span class="hud2-chip">全場最高 <b id="hudGap">—</b></span><span class="hud2-sep">·</span>
+          <span class="hud2-chip">⏱ <b id="statTimer">12:00</b></span>
+        </div>
+        <div class="hud2-row hud2-top3" id="rankTop3">🥇🥈🥉 開始後這裡顯示前三名（總分排名，同分比連線）</div>
+      </div>
+      <div class="progress"><i id="progBar"></i></div>
+      <div class="progress-label"><span id="progText">尚未開始</span><span id="progRight">抽號進度 0 / 20</span></div>
+      <div class="sync-banner" id="syncBanner"></div>
+
+      <div class="board-stage">
+        <div class="board-center">
+          <div class="board-wrap" id="boardWrap">
+            <div class="board" id="board" role="grid" aria-label="6乘6賓果盤"></div>
+            <div class="shape-frames" id="shapeFrames" aria-hidden="true"></div>
+          </div>
+          <div class="controls" style="margin-top:6px">
+            <button class="btn primary host-only" id="btnDraw" disabled style="grid-column:1/-1">🎲 抽下一個號碼（主持人）</button>
+          </div>
+        </div>
+      </div>
+      <div class="alert near-alert" id="nearAlert"></div>
+      <div class="alert win-alert" id="winAlert"></div>
+
+      <div class="toggle-row">
+        <label><input type="checkbox" id="chkSound" checked> 音效</label>
+        <label><input type="checkbox" id="chkVibe" checked> 震動</label>
+        <span class="conn-status" style="margin:0">❓ 問答由你出題、玩家手機作答，答對判定與免費開格由這一頁自動處理。</span>
+      </div>
+      <div class="game-secondary"><div><p class="sub" style="margin-top:10px">已抽號碼（共 <b id="drawCount">0</b> / <span id="drawLimitText">20</span> 號 — 抽到 20 號停結算，主持人可視現場延長）：</p>
+      <div class="history" id="history"><span style="background:var(--surface2);color:var(--muted);width:auto;padding:0 10px;border-radius:999px;font-size:12px">等待主持人開始</span></div>
+      </div><div><p class="sub" style="margin-top:10px">🍀 幸運兒公開紀錄（誰選了幾號、誰發動大地震，全場可見）：</p>
+      <div class="lucky-log" id="luckyLog"><span class="empty">本場尚未使用特權（目前先不限次數、同一人可重複當選）</span></div></div></div>
+    </section>
+
+    <!-- SIDE -->
+    <div class="side-stack">
+      <section class="card host-only" style="border-color:var(--teal);border-width:2px">
+        <h2>🎙 主持人觀察台 · 誰落後了？</h2>
+        <p class="sub"><b style="color:var(--ink)">low ＝連線全場最低、比最高少 ≥2 條、而且總分 ≤10</b>（D 方案）。45 人場模擬名單平均約 7 人，真的是「一小群」。名單裡的人可被系統隨機抽中，或由你手動指定當幸運兒。</p>
+        <div class="dist" id="lineDist"></div>
+        <div id="hostPanel" style="margin-top:6px"></div>
+        <button class="btn" id="btnHostLucky" disabled style="width:100%;margin-top:12px;background:var(--teal);color:#fff;border-color:var(--teal)">🍀 從 low 名單選幸運兒 →</button>
+        <p class="sub" style="margin-top:8px">沒有 low 名單時按鈕會停用 — 幸運兒是給落後者的翻身機會，不用硬湊。系統會在抽到第 12、17 號時提醒你看一眼這裡。</p>
+      </section>
+      <section class="card">
+        <h2>🏆 現場排行榜 <span style="font-size:12px;color:var(--muted)">真即時排名 · 總分排名 · 同分比連線</span></h2>
+        <p class="sub">每個人的分數由盤面即時計算、主持端彙整同步到所有手機。前三名在盤面上方第二排，這裡看完整名次。</p>
+        <div id="leaderboard" style="margin-top:8px"><p class="sub">進入遊戲後這裡顯示全場排名。</p></div>
+      </section>
+      <section class="card host-only">
+        <h3>🛠 玩家管理 · 登入去重</h3>
+        <p class="sub">同一支手機重整／重登沿用同一份玩家資料，不重複算人數（修去年灌水 bug）。同名但不同裝置會標「疑似重複」，確認是同一人換手機後，刪掉舊的那筆即可。</p>
+        <div class="stats" style="margin-top:10px">
+          <div class="stat"><b id="pcTotal">0</b><span>去重後總人數</span></div>
+          <div class="stat"><b id="pcOnline">0</b><span>在線（90 秒內有心跳）</span></div>
+          <div class="stat"><b id="pcDupName" style="color:var(--gold)">0</b><span>同名疑似重複（組）</span></div>
+        </div>
+        <div id="playerList" style="margin-top:6px;max-height:300px;overflow:auto"></div>
+      </section>
+      <section class="card">
+        <h3>🎙 主持流程小抄</h3>
+        <ul class="clean">
+          <li><b>開場：</b>玩家掃 QR 開 <b>index.html</b>、輸入名字進入；你在這一頁（admin.html）用管理員帳號登入，確認人數後按「開始本場」。</li>
+          <li><b>抽號：</b>你按抽號或開自動抽號（每 25 秒），全場手機同步開格。抽到 <b>20 號自動停</b>結算，現場氣氛好可按「延長 5 號」。</li>
+          <li><b>問答：</b>抽到第 5、11 號後系統自動出題（你也可以隨時手動出題），全場同一題、15 秒作答，答對免費開一格。</li>
+          <li><b>幸運兒：</b>看觀察台 low 名單（連線最低、落後 ≥2 條、總分 ≤10），系統隨機抽或你走到那桌手動指定；他手機跳出選號／大地震，20 秒決定，結果寫進公開紀錄。</li>
+          <li><b>金格：</b>抽到有人開金格時「金格加抽」按鈕會亮，你按下後全場一起倒數 3、2、1 再加抽（全場最多 3 次，你掌控節奏）。</li>
+          <li><b>結算：</b>20 號抽完或 12 分鐘到自動結算，依總分排名頒獎；下一場按「重置本場」重新發盤。</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <!-- 30-PLAYER SIMULATION -->
+  <details class="card section fold" style="border-color:var(--purple);border-width:2px" aria-label="30 人同場模擬">
+<summary>👥 30 人同場模擬 — 用 D 方案規則看分布與 low 名單</summary><div class="fold-body">
+    <p class="sub">這是<b style="color:var(--ink)">本機模擬</b>（跟正式場分開）：30 張獨立 6×6 盤共用同一組抽號，用跟正式場<b style="color:var(--ink)">完全同一套計分與 low 定義</b>（連線最低、落後最高 ≥2 條、總分 ≤10）。「快速跑到 20 號」就是正式場的停抽點，看那一刻的排名差距、low 名單大小與里程碑（40／65／95 分）達成分布。</p>
+    <div class="controls" style="grid-template-columns:1fr 1fr">
+      <button class="btn primary" id="btnSimStart">▶ 產生 30 張盤 · 開始模擬</button>
+      <button class="btn" id="btnSimDraw" disabled>🎲 抽下一號（30 人同時開）</button>
+      <button class="btn" id="btnSimAuto" disabled>⏩ 自動播放（每 0.6 秒抽 1 號）</button>
+      <button class="btn gold" id="btnSimFast" disabled>⏭ 快速跑到 20 號（正式停抽點）</button>
+    </div>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><b id="simDrawn">0 / 36</b><span>模擬已抽號碼（正式場 20 號停）</span></div>
+      <div class="stat"><b id="simMaxLines">—</b><span>全場最高連線</span></div>
+      <div class="stat"><b id="simLowCount">—</b><span>low 名單人數（D 定義）</span></div>
+    </div>
+    <div class="dist" id="simDist"></div>
+    <p class="sub" id="simTierText" style="margin-top:8px">尚未開始模擬。按「開始模擬」後，這裡會即時顯示 30 人的分數分布（里程碑 40／65／95 分）與最高／平均分。</p>
+    <p class="sub" style="margin-top:10px">模擬已抽號碼：</p>
+    <div class="history" id="simHistory"><span style="background:var(--surface2);color:var(--muted);width:auto;padding:0 10px;border-radius:999px;font-size:12px">尚未開始</span></div>
+    <div class="sim-grid" id="simGrid"></div>
+    <p class="sub" style="margin-top:8px">排序跟正式排行榜一樣：總分排名、同分比連線。紅框＝目前 low 名單（D 定義：連線最低、落後 ≥2 條、總分 ≤10）；金框＝目前第 1 名。</p>
+    <p class="sub" id="simPodium" style="margin-top:8px;font-weight:700;color:var(--ink)">模擬開始後，這裡會列出前三名。</p>
+  </div></details>
+
+  <!-- SCORING -->
+  <details class="card section fold" style="border-color:var(--red);border-width:2px">
+<summary>📏 計分表 — 5 連 25／35 分、6 連 50／70 分，形狀加分與 ×2 規則</summary><div class="fold-body">
+    <p class="sub"><b style="color:var(--ink)">4 連先不算 — 不給分、也不算條數</b>，要連到 5 格才成線。5 連是同一條線長到 5 格、6 連長滿整排，只算 1 條線，但分數跳級，不是線性疊加。</p>
+    <table class="score-table">
+      <tr><th>連線長度</th><th>橫 / 直</th><th>斜線（更難）</th><th>怎麼算</th></tr>
+      <tr><td><b>4 連</b><br><span style="color:var(--muted);font-size:12px">差一格到 5 連</span></td><td><b>不算</b></td><td><b>不算</b></td><td>0 分 · 不算條數，只提示「差一格」</td></tr>
+      <tr><td><b>5 連</b><br><span style="color:var(--muted);font-size:12px">剛成線</span></td><td><b>25 分</b></td><td><b>35 分</b></td><td>基本分</td></tr>
+      <tr class="hl"><td><b>6 連</b><br><span style="font-size:12px">整排 / 整列連滿 ⭐</span></td><td><b>50 分</b></td><td><b>70 分</b></td><td>不是 30 分 — 直接跳級，全場高潮</td></tr>
+    </table>
+    <ul class="clean">
+      <li><b>連線數怎麼數：</b>看「有幾條線」，不看窗格。5 連、6 連都算 <b>1 條線</b>，4 連不算條數；橫＋直交叉共用一格就是 2 條線。</li>
+      <li><b>×2 格只對形狀生效：</b>每張盤開場隨機 1–2 格是 ×2 格，位置整場固定。連線經過 ×2 格不加倍；湊成的形狀只要包含一格 ×2 格，該形狀分直接 ×2（兩格 ×2 也只 ×2 一次）。沒有 FREE 免費格，每格都要抽到（或問答獎勵）才開。</li>
+      <li><b>金格：</b>每張盤 1 格金格。抽到的號碼若有人開到金格，主持人可發動全場倒數 3、2、1 加抽 1 號（全場最多 3 次，由主持人掌控節奏 — 45 人場幾乎每號都有人開金格，所以不自動觸發）。</li>
+      <li><b>排名順序：</b>只用總分排名，同分再比連線數。里程碑門檻（D 方案）：<b>40 分</b>衝前段、<b>65 分</b>往前三名、<b>95 分</b>挑戰第 1 名。</li>
+    </ul>
+    <h3 style="margin-top:18px">🧩 形狀獎勵 — 共 5 種</h3>
+    <p class="sub"><b style="color:var(--ink)">2×2 是任意位置</b>；<b style="color:var(--ink)">十字是小十字</b>（中心＋上下左右 5 格）；<b style="color:var(--ink)">方框是任意 4×4 區塊的外框</b>（12 格）。<b style="color:var(--ink)">形狀與形狀之間不能重疊重複計分</b>（2×3 裡兩個共用格的 2×2 只算 1 個；被 4×4 方框包住的 2×2 也不計分）；<b style="color:var(--ink)">形狀與連線可以共用格子，兩邊都算。</b>框線分色：紫＝2×2、綠＝十字、金＝4×4、藍＝四角、洋紅＝X。</p>
+    <table class="score-table">
+      <tr><th>形狀</th><th>要開的格子</th><th>加分</th><th>特別獎勵</th></tr>
+      <tr><td><b>⬜ 2×2 小方塊</b></td><td>任意位置 2×2 四格全開</td><td><b>+5 分</b></td><td>—</td></tr>
+      <tr><td><b>🔲 四角</b></td><td>盤面四個角落格全開（固定 4 格）</td><td><b>+15 分</b></td><td>—</td></tr>
+      <tr><td><b>➕ 十字（小十字）</b></td><td>中心＋上下左右，共 5 格</td><td><b>+20 分</b></td><td>—</td></tr>
+      <tr class="hl"><td><b>🖼 4×4 方框</b></td><td>任意 4×4 區塊的外框 12 格全開</td><td><b>+40 分</b></td><td>🏆「形狀特別獎」資格</td></tr>
+      <tr class="hl"><td><b>✖ 字母 X</b></td><td>兩條斜線全部開滿（12 格）</td><td><b>+60 分</b></td><td>兩條斜線另有 70＋70 分</td></tr>
+    </table>
+  </div></details>
+
+  <!-- PATTERN DECISIONS -->
+  <details class="card section fold">
+<summary>🗺 6×6 圖案定案 — 對照 18 種賓果圖案，哪些採用、哪些不採用</summary><div class="fold-body">
+    <p class="sub">對照表是 5×5＋中央 FREE 格的傳統圖案；本版是 6×6、沒有 FREE 格、改分數制。<b style="color:var(--ink)">實際計分的只有 5 種形狀＋連線</b>，其餘都寫明不採用的原因，沒有隱藏圖案。</p>
+    <table class="score-table">
+      <tr><th>#</th><th>對照表圖案（5×5）</th><th>6×6 尾牙版定案</th></tr>
+      <tr><td>1</td><td>單線 One Line</td><td><b>採用（核心）</b> — 5 連／6 連分級計分，4 連不算</td></tr>
+      <tr><td>2</td><td>郵票 Postage Stamp（角落 2×2）</td><td><b>採用</b> — 放寬為<b>任意位置</b> 2×2，+5 分</td></tr>
+      <tr><td>3</td><td>四角 Four Corners</td><td><b>採用</b> — 四個角落固定 4 格，+15 分</td></tr>
+      <tr><td>4</td><td>小菱形 Small Diamond</td><td>不採用 — 6×6 沒有單一中心格</td></tr>
+      <tr><td>5</td><td>雙線 Two Lines</td><td>不另設 — 每條線已分別計分</td></tr>
+      <tr><td>6</td><td>字母 X Letter X</td><td><b>採用</b> — 雙斜線全開 12 格，+60 分</td></tr>
+      <tr><td>7</td><td>加號 Plus Sign（大十字）</td><td><b>採用但改小十字</b> — 大十字 11 格太難；小十字 5 格 +20 分</td></tr>
+      <tr><td>8</td><td>內框 Inside Square</td><td>不採用 — 與 4×4 方框功能重疊</td></tr>
+      <tr><td>9</td><td>字母 T Letter T</td><td>本版不採用 — 先求規則單純（日後候選）</td></tr>
+      <tr><td>10</td><td>字母 L Letter L</td><td>本版不採用 — 同上（日後候選）</td></tr>
+      <tr><td>11</td><td>大菱形 Big Diamond</td><td>不採用 — 6×6 頂點不對稱、難定義</td></tr>
+      <tr><td>12</td><td>外側雙欄 Outside Columns</td><td>本版不採用 — 已被連線計分涵蓋</td></tr>
+      <tr><td>13</td><td>字母 H Letter H</td><td>本版不採用 — 16 格偏難（日後候選）</td></tr>
+      <tr><td>14</td><td>字母 Z Letter Z</td><td>本版不採用 — 玩家難一眼辨識</td></tr>
+      <tr><td>15</td><td>字母 U Letter U</td><td>不採用 — 與方框接近，二選一取方框</td></tr>
+      <tr><td>16</td><td>千層蛋糕 Layer Cake</td><td>不採用 — 6×6 沒有正中央列</td></tr>
+      <tr><td>17</td><td>畫框 Picture Frame（全盤外圈）</td><td><b>採用但改 4×4 方框</b> — 全盤外圈 20 格太難；4×4 外框 12 格 +40 分</td></tr>
+      <tr><td>18</td><td>全盤 Blackout</td><td>不採用為單場目標 — 一場抽不完</td></tr>
+    </table>
+  </div></details>
+
+  <!-- PRIZES -->
+  <details class="card section fold">
+<summary>🏆 得獎方式 — 總分排名決定名次與獎項</summary><div class="fold-body">
+    <p class="sub">直線連線分、形狀分（含 ×2 加倍）全部加成一個總分；<b style="color:var(--ink)">抽到 20 號停結算，直接用總分排名決定名次</b>（同分比連線數）。問答答對免費開一格，幫你更快衝排名。</p>
+    <table class="score-table">
+      <tr><th>名次</th><th>獎項</th><th>說明</th></tr>
+      <tr class="hl"><td><b>第 1 名</b></td><td>大獎</td><td>總分最高者，同分再比連線數</td></tr>
+      <tr><td><b>第 2–3 名</b></td><td>中獎</td><td>緊追第 1 名的前三名</td></tr>
+      <tr><td><b>第 4–10 名</b></td><td>小獎</td><td>前段班，名次直接決定</td></tr>
+      <tr><td><b>其他參加者</b></td><td>幸運參與獎</td><td>未進前 10 名者抽 10 名，人人有機會</td></tr>
+    </table>
+    <ul class="clean">
+      <li><b>里程碑（D 方案門檻）：</b>總分 40 分衝進前段、65 分往前三名邁進、95 分進入高分區挑戰第 1 名 — 盤面旁的里程碑會即時打勾。</li>
+      <li><b>名次不重複領獎：</b>每人只領自己名次對應的那一份。</li>
+      <li><b>其他獎項：</b>⚡ 首線獎 3 名、🧠 問答王 3 名（答對題數）、🖼 形狀特別獎（第一位湊出 4×4 方框）。合計約 20+ 個獎 / 45 人。</li>
+    </ul>
+  </div></details>
+
+  <!-- LUCKY RULES -->
+  <details class="card section fold">
+<summary>🍀 幸運兒規則 — low 名單（D 定義）、選號與大地震</summary><div class="fold-body">
+    <p class="sub">主持人邊抽號邊看觀察台，看到有人明顯落後，就讓他當幸運兒翻身。選法兩種：系統從 low 名單隨機抽，或主持人從名單手動指定（只能選名單內的人）。</p>
+    <div class="prize-grid">
+      <div class="prize"><b>👀</b><strong>誰算 low？D 定義</strong><p><b style="color:var(--ink)">連線數全場最低、比最高的人少至少 2 條、而且總分 ≤10。</b>為什麼加分數條件：45 人場模擬顯示只看連線的話名單平均 37 人（幾乎全場都是「落後者」）；加上總分 ≤10 並抽到 20 號，名單平均約 7 人，才是真的「一小群」。</p></div>
+      <div class="prize"><b>🎰</b><strong>選法 A：系統隨機抽</strong><p>主持人按「系統抽」，只從 low 名單抽 1 人，公平、不用為難選誰。</p></div>
+      <div class="prize"><b>🎙</b><strong>選法 B：主持人指定</strong><p>走到那一桌，看著人指派 — 觀察台 low 名單每人旁邊都有「指定他」。</p></div>
+      <div class="prize"><b>🎯</b><strong>特權（先不限次數）</strong><p>被選中的人手機跳出二選一：自選一號（全場一起開），或大地震。20 秒沒決定自動作廢不卡場；同一人可重複當選；結果寫進全場公開紀錄。</p></div>
+      <div class="prize"><b>🌋</b><strong>大地震 — 只震自己的盤</strong><p>把自己的整張盤打散重排，連已抽到的號碼也一起洗牌（開過的還是開著，只是位置全換）。領先的人盤面完全不動，不懲罰任何人。</p></div>
+    </div>
+    <p class="sub" style="margin-top:12px">觸發時機由主持人決定：只要出現 low 名單隨時可開；系統在抽到第 12、17 號時提醒主持人看觀察台。</p>
+  </div></details>
+
+  <!-- FLOW -->
+  <details class="card section fold"><summary>⏱ 一場約 12 分鐘流程 · 🔊 音效</summary><div class="fold-body"><div class="two">
+    <section class="card section">
+      <h2>⏱ 一場約 12 分鐘流程</h2>
+      <div class="timeline">
+        <div class="tl"><div class="tl-time">開場</div><div class="tl-dot"><i></i></div><div class="tl-body"><b>登入發盤</b><p>玩家開連結輸入名字進入，拿到隨機 6×6 盤，不喜歡可不限次數換盤（開抽後鎖定）。主持人確認人數後按「開始本場」。</p></div></div>
+        <div class="tl"><div class="tl-time">抽號</div><div class="tl-dot"><i></i></div><div class="tl-body"><b>主持人抽號 · 每 25 秒 1 號</b><p>主持人手動按或開自動抽號，全場手機同步開格、同步算分與排名。</p></div></div>
+        <div class="tl"><div class="tl-time">第 5 號</div><div class="tl-dot"><i></i></div><div class="tl-body"><b>問答第 1 題</b><p>系統自動出題，全場同一題、15 秒手機作答。答對免費開一格，答錯不扣分。（第 11 號後再出第 2 題；主持人也可隨時加題。）</p></div></div>
+        <div class="tl"><div class="tl-time">中段</div><div class="tl-dot"><i></i></div><div class="tl-body"><b>幸運兒時刻</b><p>第 12、17 號系統提醒主持人看 low 名單（連線最低、落後 ≥2 條、總分 ≤10，平均約 7 人），選 1 人選號或大地震翻身。</p></div></div>
+        <div class="tl"><div class="tl-time">第 20 號</div><div class="tl-dot"><i></i></div><div class="tl-body"><b>停抽結算</b><p>抽到 20 號自動停（主持人可延長 5 號），或 12 分鐘倒數歸零結算。依總分排名頒獎：前三名 → 第 4–10 名 → 問答王／首線獎 → 參與獎。</p></div></div>
+      </div>
+    </section>
+    <section class="card section">
+      <h2>🔊 音效與回饋（零成本）</h2>
+      <ul class="clean">
+        <li><b>全部即時合成：</b>Web Audio API 現場產生，不下載音樂檔、無版權問題。</li>
+        <li><b>抽號</b>短促「噔」；<b>開中自己的號</b>清脆雙音；<b>差一格</b>音調升高＋震動；<b>連線／形狀</b>小 fanfare＋彩帶。</li>
+        <li><b>iPhone 注意：</b>先點過按鈕才能發聲，所以「進入遊戲」就是解鎖音效的那一下。</li>
+      </ul>
+      <h3 style="margin-top:16px">❓ 題庫</h3>
+      <ul class="clean">
+        <li>題庫只放在管理員端（目前 12 題：3 題公司題範例＋9 題趣味題）。出題時只把題目與選項送到玩家手機，答案不進玩家端；玩家作答後由這一頁判定、發獎勵。之後擴充題庫也只要改這一支 admin.html。</li>
+      </ul>
+    </section>
+  </div></div></details>
+
+  <!-- HOST SETUP -->
+  <details class="card section fold" style="border-color:#f59e0b;border-width:2px">
+<summary>🛠 主持人部署與賽前檢查 — GitHub Pages ＋ 原 Firebase 專案</summary><div class="fold-body">
+    <p class="sub">正式版拆成兩支獨立 HTML，一起放進你原本的 GitHub repo（GitHub Pages）同一個資料夾：<b style="color:var(--ink)">index.html 是玩家端</b>（QR Code 連這個，玩家輸入名字就能玩，連結不用改）；<b style="color:var(--ink)">admin.html 是管理員端</b>（就是這一頁，只給你自己用，不要把連結給玩家）。同步用你 <b style="color:var(--ink)">2025 原本的 Firebase 專案</b>（yearendbingo），資料寫在 <span class="kbd">v3_players</span>、<span class="kbd">v3_game</span>、<span class="kbd">v3_pending</span>、<span class="kbd">v3_public</span> 四個集合，不會動到舊版資料；管理員登入沿用你原本的管理員帳號。兩支檔案各自獨立、不用共用檔，之後改規則或題庫時兩支一起換新版即可（題庫只在 admin.html）。</p>
+    <h3 style="margin-top:14px">賽前檢查（5 分鐘，兩支手機）</h3>
+    <ul class="clean">
+      <li><b>1.</b> 手機 A 開 <b>admin.html</b> 用管理員帳號登入；手機 B 開 <b>index.html</b> 輸入名字進入遊戲，管理台人數要 +1（你自己不算人數）。</li>
+      <li><b>2.</b> 主持人按「開始本場」→「抽下一個號碼」，手機 B 要同步開格、排行榜要出現 B。</li>
+      <li><b>3.</b> 手機 B 重新整理頁面，要沿用同一張盤、主持台人數不變（去重驗證）。</li>
+      <li><b>4.</b> 管理員按「出問答題」，手機 B 要跳出同一題；答對後手機 B 要顯示答對並免費開一格（判定由管理員端自動完成，手機 A 不要關掉這一頁）。</li>
+      <li><b>5.</b> 測完按「重置本場」＋「清除所有玩家」，把測試資料清掉再正式開場。</li>
+    </ul>
+    <h3 style="margin-top:14px">如果登入或同步被拒（permission-denied）</h3>
+    <p class="sub">代表 Firestore 安全規則擋住新集合。到 Firebase 主控台 → Firestore Database → 規則，在原有規則裡加上下面這段（保留舊集合的規則不要刪），發布後再測一次：</p>
+    <div class="rules-pre">match /v3_players/{uid} {
+  allow read: if request.auth != null;
+  allow write: if request.auth != null
+    &amp;&amp; (request.auth.uid == uid
+        || request.auth.uid == "z6bA9TzIhPUqXBxSyoIlZGBETwy1");
+}
+match /v3_game/{doc} {
+  allow read: if request.auth != null;
+  allow write: if request.auth != null
+    &amp;&amp; request.auth.uid == "z6bA9TzIhPUqXBxSyoIlZGBETwy1";
+}
+match /v3_pending/{uid} {
+  allow read, write: if request.auth != null
+    &amp;&amp; (request.auth.uid == uid
+        || request.auth.uid == "z6bA9TzIhPUqXBxSyoIlZGBETwy1");
+}
+match /v3_public/{doc} {
+  allow read: if request.auth != null;
+  allow write: if request.auth != null
+    &amp;&amp; request.auth.uid == "z6bA9TzIhPUqXBxSyoIlZGBETwy1";
+}</div>
+    <p class="sub" style="margin-top:8px">免費額度考量：排行榜由管理員端彙整成一份文件同步，玩家手機不用各自監聽全場 45 份資料；一場 45 人約用幾千次讀寫，遠低於 Firestore 免費額度（每天 5 萬次讀取），不用花錢。同一支手機同時開兩頁測試也可以：管理員登入與玩家身分分開保存，不會互相踢掉；但正式場建議你用自己的手機開 admin.html 就好。</p>
+  </div></details>
+
+  <!-- TESTS -->
+  <details class="card section fold">
+<summary>🧪 計分與 low 定義自我測試 — 載入時自動驗證</summary><div class="fold-body">
+    <p class="sub">計分是純函數 <span class="kbd">evaluateBoard(盤面) → {連線, 形狀, 分數}</span>，分數每次由盤面重新推導、不累加，同一條線不可能重複計分；low 名單（D 定義）也是純函數。頁面載入時自動執行以下案例：</p>
+    <div id="testList" style="margin-top:6px"></div>
+    <p class="sub" id="testSummary" style="margin-top:10px;font-weight:900;color:var(--ink)"></p>
+  </div></details>
+
+  <!-- BANK -->
+  <details class="card section fold">
+<summary>❓ 題庫範例 — 公司題 × 趣味題</summary><div class="fold-body">
+    <p class="sub">目前內建 12 題 — 公司題為可替換範例，請換成你們公司的真實答案；趣味題可直接用。正式場前建議擴到 60–100 題。</p>
+    <div id="bankList"></div>
+  </div></details>
+
+  <p class="footer-note">管理員端（admin.html）：抽號、問答、幸運兒、金格加抽、結算都在這裡發動並即時同步全場。玩家端是 index.html，不要把這一頁的連結給玩家。</p>
+</div>
+
+<!-- LUCKY overlay: host selection / chosen player choice -->
+<div class="overlay" id="luckyOverlay" role="dialog" aria-modal="true" aria-label="幸運兒時刻">
+  <div class="quiz">
+    <div class="quiz-top"><span class="tag" style="background:var(--teal)">🍀 幸運兒時刻 · 只從 low 名單選</span><span class="timer-ring" id="luckyTimer" style="background:var(--teal);display:none">20</span></div>
+    <h3 id="luckyName" style="text-align:center;font-size:24px">從 low 名單選出幸運兒</h3>
+    <p class="sub" id="luckyDesc" style="text-align:center">low 定義（D 方案）：<b style="color:var(--ink)">連線最低、比最高少 ≥2 條、總分 ≤10</b>。被選中的幸運兒二選一：自己選一個號碼，或發動「大地震」把自己的盤整張打散重排。</p>
+    <div id="luckyCandidates" style="margin:12px 0"></div>
+    <button class="btn primary" id="btnLuckyPick" style="width:100%;background:var(--teal);border-color:var(--teal);box-shadow:none;display:none">🎰 系統從 low 名單隨機抽 1 人</button>
+    <div class="quiz-result" id="luckyResult"></div>
+    <button class="btn" id="btnLuckyClose" style="width:100%;margin-top:10px">關閉</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- utils ---------- */
+const $=s=>document.querySelector(s);
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function vibrate(p){ if($("#chkVibe").checked && navigator.vibrate) navigator.vibrate(p); }
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+/* ---------- audio (Web Audio synth, free) ---------- */
+let AC=null;
+function ac(){ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); return AC; }
+function tone(f,t0,d,type,g){ if(!$("#chkSound").checked) return; try{ const c=ac(),o=c.createOscillator(),v=c.createGain(); o.type=type||"sine"; o.frequency.value=f; v.gain.setValueAtTime(g||.18,c.currentTime+t0); v.gain.exponentialRampToValueAtTime(.001,c.currentTime+t0+d); o.connect(v).connect(c.destination); o.start(c.currentTime+t0); o.stop(c.currentTime+t0+d);}catch(e){} }
+const sfx={
+  draw(){tone(520,0,.12,"triangle",.15);tone(390,.08,.1,"triangle",.1)},
+  match(){tone(880,0,.1,"sine",.2);tone(1320,.09,.16,"sine",.2)},
+  near(){tone(660,0,.1,"square",.08);tone(880,.12,.14,"square",.08)},
+  line(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.22,"triangle",.2))},
+  good(){tone(784,0,.12,"sine",.2);tone(1175,.1,.2,"sine",.2)},
+  bad(){tone(220,0,.2,"sawtooth",.1)},
+  gold(){[1047,1319,1568].forEach((f,i)=>tone(f,i*.07,.15,"sine",.18))},
+  quake(){tone(64,0,.55,"sawtooth",.22);tone(52,.18,.5,"sawtooth",.2);tone(96,.34,.28,"triangle",.14)}
+};
+/* ---------- confetti ---------- */
+const cv=$("#confetti"),ctx=cv.getContext("2d");let parts=[],raf=null;
+function resize(){cv.width=innerWidth;cv.height=innerHeight} addEventListener("resize",resize); resize();
+function confetti(){ const colors=["#c81e3a","#f59e0b","#0f766e","#6d28d9","#fb4d6d"]; for(let i=0;i<90;i++) parts.push({x:Math.random()*cv.width,y:-20-Math.random()*120,w:6+Math.random()*6,h:8+Math.random()*8,c:colors[i%5],vy:2+Math.random()*3,vx:-1+Math.random()*2,r:Math.random()*Math.PI,vr:-.1+Math.random()*.2}); if(!raf) tick(); }
+function tick(){ ctx.clearRect(0,0,cv.width,cv.height); parts=parts.filter(p=>p.y<cv.height+30); parts.forEach(p=>{p.y+=p.vy;p.x+=p.vx;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}); raf=parts.length?requestAnimationFrame(tick):(ctx.clearRect(0,0,cv.width,cv.height),null); }
+/* ---------- question bank ---------- */
+const BANK=[
+ {cat:"公司題 · 範例",q:"尾牙抽獎時，最容易讓全場一起歡呼的時刻是？",opts:["主持人喊到自己的名字","上菜了","冷氣太冷","Wi-Fi 連上了"],a:0,note:"範例題：正式場請換成你們公司的真實梗或答案。"},
+ {cat:"公司題 · 範例",q:"上班族公認最療癒的聲音是？",opts:["印表機運轉聲","下班打卡聲","開會提醒聲","鬧鐘聲"],a:1,note:"範例題：可換成公司內部才懂的笑點。"},
+ {cat:"公司題 · 範例",q:"會議中最常出現、但通常不會真的發生的事是？",opts:["準時結束","「我們簡單討論一下」結果開兩小時","大家都開鏡頭","結論當場定案"],a:1,note:"範例題：可換成部門內部題。"},
+ {cat:"趣味題",q:"台灣最高的建築是哪一棟？",opts:["高雄 85 大樓","台北 101","台中之鑽","南山廣場"],a:1,note:"台北 101 高 508 公尺。"},
+ {cat:"趣味題",q:"珍珠奶茶的「珍珠」主要原料是？",opts:["糯米","樹薯粉","蒟蒻","寒天"],a:1,note:"傳統珍珠以樹薯粉製作。"},
+ {cat:"趣味題",q:"撲克牌一副（不含鬼牌）共有幾張？",opts:["48 張","50 張","52 張","54 張"],a:2,note:"4 種花色 × 13 張 = 52 張。"},
+ {cat:"趣味題",q:"人體最大的器官是？",opts:["肝臟","皮膚","肺","大腸"],a:1,note:"皮膚是人體最大的器官。"},
+ {cat:"趣味題",q:"「賓果 Bingo」這個詞最早來自哪種場合的歡呼？",opts:["農夫市集","教堂禮拜","水手酒吧","皇家舞會"],a:0,note:"一說源自農夫完成收成時的歡呼，後被遊戲借用。"},
+ {cat:"趣味題",q:"尾牙的由來與哪位神明最有關？",opts:["媽祖","土地公","關公","月老"],a:1,note:"尾牙源自祭拜土地公的「做牙」習俗，農曆十二月十六日為尾牙。"},
+ {cat:"趣味題",q:"手機震動模式的英文俗稱常被叫做？",opts:["Silent bell","Vibrate / Buzz","Ghost ring","Pocket drum"],a:1,note:"就是 Vibrate，口語也常說 Buzz。"},
+ {cat:"趣味題",q:"一打是幾個？",opts:["10 個","12 個","16 個","20 個"],a:1,note:"一打 = 12 個。"},
+ {cat:"趣味題",q:"彩虹依序有幾種顏色（傳統說法）？",opts:["5 種","6 種","7 種","8 種"],a:2,note:"紅橙黃綠藍靛紫，共 7 種。"}
+];
+/* ============================================================
+   管理員端架構（D 方案，與玩家端 index.html 共用同一組資料）
+   - Firebase 沿用 2025 原專案；新資料寫 v3_* 集合，不碰舊資料。
+   - 主持人（原管理員帳號）是唯一權威：抽號 / 問答 / 幸運兒 / 金格加抽 /
+     結算都由主持端寫入 v3_game/current，全場監聽同步。
+   - 玩家匿名登入，盤面存在 v3_players/{uid}；同手機重整沿用同一份
+     文件（去重，修去年人數灌水）。
+   - 排行榜由主持端彙整成 v3_public/board 一份文件同步，玩家不用各自
+     監聽全場資料，省 Firestore 免費額度。
+   - 幸運兒選號寫 v3_pending/{uid}，由主持端採納後寫入抽號歷史
+     （跟去年版 pending_choices 同模式）。
+   - D 方案：抽到 20 號停、low＝連線最低＋落後最高 ≥2 條＋總分 ≤10、
+     里程碑 40 / 65 / 95 分。
+   ============================================================ */
+const DRAW_LIMIT_DEFAULT=20, GAME_SECONDS=720, QUIZ_SECONDS=15, LUCKY_SECONDS=20, GOLD_EXTRA_MAX=3;
+const HOST_UID="z6bA9TzIhPUqXBxSyoIlZGBETwy1";
+const firebaseConfig={
+  apiKey:"AIzaSyCLTGzCZUQm2ZzqfdBHk9D4xYpagaVtX7w",
+  authDomain:"yearendbingo.firebaseapp.com",
+  projectId:"yearendbingo",
+  storageBucket:"yearendbingo.firebasestorage.app",
+  messagingSenderId:"563353011392",
+  appId:"1:563353011392:web:717976a176bc22a04d5925",
+  measurementId:"G-M6EVYSPNJ9"
+};
+let auth=null, db=null, me=null, isHost=false, myDoc=null, joined=false;
+let game=freshGame();
+function freshGame(){ return {phase:"lobby",history:[],luckyNums:[],drawLimit:DRAW_LIMIT_DEFAULT,startedAt:null,rolling:false,quiz:null,usedQuiz:[],quizMilestones:[],lucky:null,goldAlert:null,goldCountdown:null,goldExtras:0,log:[]}; }
+let board=[], drawn=[], score=0, linesDone=0, quizCorrect=0, started=false; /* shapesDone 由計分模組宣告 */
+let hostPlayers=[];   /* 主持端：全場玩家文件＋即時算分 */
+let unsubs=[], heartbeatInt=null, autoInt=null, firstGameSnap=true, settledShown=false;
+let lastHistoryLen=0, lastQuizId=null, lastLuckyKey="", goldCountInt=null, rollInt=null;
+function connMsg(t,err){ const el=$("#connStatus"); if(el){ el.textContent=t; el.className="conn-status"+(err?" err":""); } }
+function hostMsg(t){ const el=$("#hostStatus"); if(el) el.textContent=t; }
+function gameRef(){ return db.collection("v3_game").doc("current"); }
+function playerRef(uid){ return db.collection("v3_players").doc(uid||me.uid); }
+function serverTs(){ return firebase.firestore.FieldValue.serverTimestamp(); }
+function genBoardNums(){
+  const nums=shuffle(Array.from({length:36},(_,i)=>i+1));
+  const types=Array(36).fill(0);
+  const pos=shuffle(Array.from({length:36},(_,i)=>i));
+  const dbl=1+Math.floor(Math.random()*2);
+  for(let k=0;k<dbl;k++) types[pos[k]]=1;
+  types[pos[dbl]]=2;
+  return {nums:nums,types:types};
+}
+function boardFromDoc(doc,hist){
+  const free=new Set(doc.free||[]); const drawnSet=new Set(hist||[]);
+  return doc.nums.map((n,i)=>({n:n,type:doc.types[i]===1?"double":doc.types[i]===2?"gold":"normal",marked:drawnSet.has(n)||free.has(n)}));
+}
+function trackerBoard(hist){
+  const s=new Set(hist||[]);
+  return Array.from({length:36},(_,i)=>({n:i+1,type:"normal",marked:s.has(i+1)}));
+}
+function renderBoard(){
+  const el=$("#board"); el.innerHTML="";
+  board.forEach(c=>{
+    const d=document.createElement("div"); d.className="cell "+c.type+(c.marked?" marked":""); d.setAttribute("role","gridcell");
+    d.innerHTML="<div>"+c.n+"</div>"+(c.type==="double"?"<small>×2 形狀倍格</small>":c.type==="gold"?"<small>⭐ 金格</small>":"");
+    el.appendChild(d);
+  });
+  paintNear();
+}
+/* ---------- low 定義（D 方案，純函數可測） ---------- */
+function laggingFrom(players){
+  if(!players.length) return {maxLines:0,minLines:0,lagging:[],laggingAll:[]};
+  const maxLines=Math.max.apply(null,players.map(p=>p.lines));
+  const minLines=Math.min.apply(null,players.map(p=>p.lines));
+  const lag=(maxLines-minLines>=2)?players.filter(p=>p.lines===minLines&&p.score<=10):[];
+  return {maxLines:maxLines,minLines:minLines,lagging:lag,laggingAll:lag};
+}
+function allPlayers(){
+  return hostPlayers.map(p=>({uid:p.uid,name:p.name,table:p.table||"",score:p.score,lines:p.lines,shapes:p.shapes,quiz:p.quizCorrect||0,you:false,color:p.color}));
+}
+function laggingInfo(){ const ps=allPlayers(); const info=laggingFrom(ps); info.players=ps; return info; }
+function rankByScore(players){ return players.slice().sort((a,b)=>b.score-a.score||b.lines-a.lines||String(a.name).localeCompare(String(b.name))); }
+const PLAYER_COLORS=["#6d28d9","#0f766e","#b45309","#0369a1","#be185d","#15803d","#a16207","#7c2d12","#4338ca","#0e7490"];
+function colorFor(uid){ let h=0; const s=String(uid); for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return PLAYER_COLORS[h%PLAYER_COLORS.length]; }
+/* ---------- 連線與形狀計分（純函數，沿用 v14 定版規則） ---------- */
+const WINDOWS=(()=>{
+  const W=[]; const idx=(r,c)=>r*6+c;
+  for(let r=0;r<6;r++) for(let s=0;s<=1;s++) W.push({cells:[0,1,2,3,4].map(k=>idx(r,s+k))});
+  for(let c=0;c<6;c++) for(let s=0;s<=1;s++) W.push({cells:[0,1,2,3,4].map(k=>idx(s+k,c))});
+  for(let r=0;r<=1;r++) for(let c=0;c<=1;c++) W.push({cells:[0,1,2,3,4].map(k=>idx(r+k,c+k))});
+  for(let r=0;r<=1;r++) for(let c=4;c<6;c++) W.push({cells:[0,1,2,3,4].map(k=>idx(r+k,c-k))});
+  return W;
+})();
+const LINE_PTS={h:{5:25,6:50}, d:{5:35,6:70}};
+function evaluateBoard(bd){
+  const idx=(r,c)=>r*6+c; const lines=[];
+  function scanSeq(seq,id,diag,label){
+    let run=[];
+    function flush(){
+      if(run.length>=5){
+        const pts=(diag?LINE_PTS.d:LINE_PTS.h)[Math.min(6,run.length)];
+        lines.push({id:id,pts:pts,diag:diag,dbl:false,len:run.length,cells:run.slice(),label:label+" "+run.length+" 連"});
+      }
+      run=[];
+    }
+    seq.forEach(i=>{ if(bd[i].marked) run.push(i); else flush(); });
+    flush();
+  }
+  for(let r=0;r<6;r++) scanSeq([0,1,2,3,4,5].map(c=>idx(r,c)),"row"+r,false,"橫向第 "+(r+1)+" 排");
+  for(let c=0;c<6;c++) scanSeq([0,1,2,3,4,5].map(r=>idx(r,c)),"col"+c,false,"直向第 "+(c+1)+" 列");
+  for(let d=-2;d<=2;d++){ const seq=[]; for(let r=0;r<6;r++){ const c=r-d; if(c>=0&&c<6) seq.push(idx(r,c)); } scanSeq(seq,"d1_"+d,true,"斜線 ↘"); }
+  for(let s=3;s<=7;s++){ const seq=[]; for(let r=0;r<6;r++){ const c=s-r; if(c>=0&&c<6) seq.push(idx(r,c)); } scanSeq(seq,"d2_"+s,true,"斜線 ↙"); }
+  /* ---- 形狀獎勵：照 18 種圖案對照表定案共 5 種（2×2、四角、小十字、
+     4×4 方框、字母 X），定義與取捨寫在頁面〈6×6 圖案定案〉摺疊區。方框另標 special。
+     【形狀重疊規則・定版】形狀與形狀之間不能共用格子重複計分：
+     候選形狀若共用任一格，只算分數最高的一個（同分先算含 ×2／較大形狀），
+     被擋下的不計分、不框線。例如 2×3 區塊裡有兩個共用中間格的 2×2，
+     只算 1 個 2×2（+5），不再算成 2 個。完全不重疊的形狀則各自計分
+     （例如左右分開的兩個 2×2 各 +5、2×4 可切成兩個不重疊的 2×2）。
+     形狀與直線／斜線不在此限：可以共用格子，連線分與形狀分兩邊都算。 ---- */
+  const allMarked=cells=>cells.every(i=>bd[i].marked);
+  const found={sq2:[],plus:[],frame:[],corners:[],x:[]};
+  for(let r=0;r<5;r++) for(let c=0;c<5;c++){ const cells=[idx(r,c),idx(r,c+1),idx(r+1,c),idx(r+1,c+1)]; if(allMarked(cells)) found.sq2.push({id:"sq2_"+r+"_"+c,cells:cells}); }
+  for(let r=1;r<5;r++) for(let c=1;c<5;c++){ const cells=[idx(r,c),idx(r-1,c),idx(r+1,c),idx(r,c-1),idx(r,c+1)]; if(allMarked(cells)) found.plus.push({id:"plus_"+r+"_"+c,cells:cells}); }
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++){
+    const cells=[];
+    for(let k=0;k<4;k++){ cells.push(idx(r,c+k)); cells.push(idx(r+3,c+k)); }
+    for(let k=1;k<3;k++){ cells.push(idx(r+k,c)); cells.push(idx(r+k,c+3)); }
+    /* 方框的「佔用範圍」是整個 4×4 區塊（16 格），不只是外框 12 格：
+       被方框包住的 2×2／十字就算格子沒共用，也算跟方框重疊，不能再計分 */
+    const footprint=[];
+    for(let dr=0;dr<4;dr++) for(let dc=0;dc<4;dc++) footprint.push(idx(r+dr,c+dc));
+    if(allMarked(cells)) found.frame.push({id:"frame_"+r+"_"+c,cells:cells,footprint:footprint});
+  }
+  /* 四角（對照表 #3，6×6 定案新增）：盤面四個角落格固定 4 格，全開才算 */
+  { const cells=[idx(0,0),idx(0,5),idx(5,0),idx(5,5)]; if(allMarked(cells)) found.corners.push({id:"corners",cells:cells}); }
+  /* 字母 X（對照表 #6，6×6 定案新增）：兩條主斜線 12 格全開才算；
+     兩條斜線本身會另外以 6 連計分（70＋70），X 是額外的高分形狀獎勵 */
+  { const cells=[0,1,2,3,4,5].map(k=>idx(k,k)).concat([0,1,2,3,4,5].map(k=>idx(k,5-k))); if(allMarked(cells)) found.x.push({id:"x",cells:cells}); }
+  const SHAPE_DEF=[
+    {kind:"sq2",label:"2×2 小方塊",pts:5,special:false},
+    {kind:"corners",label:"四角",pts:15,special:false},
+    {kind:"plus",label:"十字",pts:20,special:false},
+    {kind:"frame",label:"4×4 方框（外框 12 格）",pts:40,special:true},
+    {kind:"x",label:"字母 X（雙斜線）",pts:60,special:false}
+  ];
+  /* 形狀 ×2 規則：該實例只要包含 ×2 格，該形狀分 ×2（兩格 ×2 也只 ×2 一次） */
+  const candidates=[];
+  SHAPE_DEF.forEach(d=>{ found[d.kind].forEach(f=>{ const dbl=f.cells.some(i=>bd[i].type==="double"); candidates.push({kind:d.kind,label:d.label,pts:dbl?d.pts*2:d.pts,basePts:d.pts,dbl:dbl,special:d.special,cells:f.cells.slice(),footprint:(f.footprint||f.cells).slice(),id:f.id}); }); });
+  /* 高分優先、格子不重複：先排分數高（含 ×2 後）的形狀，依序挑選；
+     候選只要跟已選形狀共用任一格就跳過（不計分、不框線）。
+     直線／斜線不佔用格子，所以形狀跟連線共用格子時兩邊照樣都算。 */
+  candidates.sort((a,b)=>b.pts-a.pts||b.basePts-a.basePts||a.id.localeCompare(b.id));
+  const usedCells=new Set(); const shapes=[]; let overlappedShapes=0;
+  candidates.forEach(cand=>{
+    /* 重疊判斷用 footprint：一般形狀＝自己的格子；4×4 方框＝整個 4×4 範圍，
+       所以 2×2 被方框包住時也會被擋下，2×2 跟 4×4 絕不重疊計分 */
+    const fp=cand.footprint||cand.cells;
+    if(fp.some(i=>usedCells.has(i))){ overlappedShapes++; return; }
+    fp.forEach(i=>usedCells.add(i)); shapes.push(cand);
+  });
+  const shapeInstances=shapes;
+  const shapeScore=shapes.reduce((s,x)=>s+x.pts,0);
+  const nearCells=new Set(); let nearCount=0;
+  WINDOWS.forEach(w=>{ const un=w.cells.filter(i=>!bd[i].marked); if(un.length===1){ nearCount++; nearCells.add(un[0]); } });
+  const lineScore=lines.reduce((s,l)=>s+l.pts,0);
+  return { lines:lines, lineIds:new Set(lines.map(l=>l.id)), lineScore:lineScore, shapes:shapes, shapeInstances:shapeInstances, shapeIds:new Set(shapes.map(x=>x.id)), shapeScore:shapeScore, overlappedShapes:overlappedShapes, baseScore:lineScore+shapeScore, nearCount:nearCount, nearCells:nearCells };
+}
+
+
+/* 計分狀態：baseScore 每次都由盤面重新推導（derived），不累加、不可能重複計分。
+   唯一的加倍規則：形狀包含 ×2 格 → 該形狀分 ×2，已含在 baseScore 內推導。 */
+let prevLineIds=new Set(), prevBaseScore=0, prevLineLens={}, prevShapeIds=new Set(), shapesDone=[];
+/* 形狀線框：把每一個「有計分」的形狀用粗線「整組」框出來（不是每格各自描邊），
+   被重疊規則擋下的形狀不框線。顏色分開才不會一堆綠色搞混：
+   2×2＝紫框、十字＝綠框（SVG 沿輪廓描線）、4×4 方框＝金框、
+   四角＝藍色小框（四角各一）、字母 X＝洋紅雙斜線（SVG）。
+   位置用格子的 offset 實測，所以視窗縮放、手機旋轉後重畫就對得準。 */
+function drawShapeFrames(ev){
+  const layer=$("#shapeFrames"); if(!layer) return;
+  layer.innerHTML="";
+  if(!ev) ev=evaluateBoard(board);
+  const cellEls=document.querySelectorAll("#board .cell");
+  if(!cellEls.length||!ev.shapeInstances||!ev.shapeInstances.length) return;
+  ev.shapeInstances.forEach(inst=>{
+    let minL=Infinity,minT=Infinity,maxR=-Infinity,maxB=-Infinity;
+    inst.cells.forEach(i=>{ const el=cellEls[i]; if(!el) return; minL=Math.min(minL,el.offsetLeft); minT=Math.min(minT,el.offsetTop); maxR=Math.max(maxR,el.offsetLeft+el.offsetWidth); maxB=Math.max(maxB,el.offsetTop+el.offsetHeight); });
+    if(!isFinite(minL)) return;
+    const frame=document.createElement("div");
+    const tag=document.createElement("span"); tag.className="shape-frame-tag"; tag.textContent=inst.label+" ✓ +"+inst.pts+(inst.dbl?"（含 ×2 格 ×2）":"");
+    if(inst.kind==="corners"){
+      /* 四角：四個角落各框一小框（不能用外接大框，會變成整盤一圈看不懂） */
+      inst.cells.forEach((ci,k)=>{
+        const el=cellEls[ci]; if(!el) return;
+        const f=document.createElement("div"); f.className="shape-frame frame-corners";
+        f.style.left=(el.offsetLeft-3)+"px"; f.style.top=(el.offsetTop-3)+"px"; f.style.width=(el.offsetWidth+6)+"px"; f.style.height=(el.offsetHeight+6)+"px";
+        if(k===0) f.appendChild(tag);
+        layer.appendChild(f);
+      });
+      return;
+    }
+    if(inst.kind==="x"){
+      /* 字母 X：洋紅雙斜線直接畫在盤面上（SVG 兩條對角線） */
+      frame.className="shape-frame is-x";
+      frame.style.left=(minL-3)+"px"; frame.style.top=(minT-3)+"px"; frame.style.width=(maxR-minL+6)+"px"; frame.style.height=(maxB-minT+6)+"px";
+      frame.innerHTML='<svg viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true"><line x1="14" y1="14" x2="586" y2="586" stroke="#a21caf" stroke-width="11" stroke-linecap="round" opacity=".85"/><line x1="586" y1="14" x2="14" y2="586" stroke="#a21caf" stroke-width="11" stroke-linecap="round" opacity=".85"/></svg>';
+      frame.appendChild(tag);
+    } else if(inst.kind==="plus"){
+      frame.className="shape-frame is-plus";
+      frame.style.left=(minL-4)+"px"; frame.style.top=(minT-4)+"px"; frame.style.width=(maxR-minL+8)+"px"; frame.style.height=(maxB-minT+8)+"px";
+      /* 十字輪廓（viewBox 0 0 300 300，三格×三格）：沿外緣走一圈，不含四個角落空格 */
+      frame.innerHTML='<svg viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true"><polygon points="102,4 198,4 198,102 296,102 296,198 198,198 198,296 102,296 102,198 4,198 4,102 102,102" fill="rgba(15,118,110,.07)" stroke="var(--teal)" stroke-width="7" stroke-linejoin="round"/></svg>';
+      frame.appendChild(tag);
+    } else {
+      frame.className="shape-frame frame-"+inst.kind;
+      frame.style.left=(minL-3)+"px"; frame.style.top=(minT-3)+"px"; frame.style.width=(maxR-minL+6)+"px"; frame.style.height=(maxB-minT+6)+"px";
+      frame.appendChild(tag);
+    }
+    layer.appendChild(frame);
+  });
+}
+let shapeFrameRaf=null;
+function scheduleShapeFrames(){ if(shapeFrameRaf) cancelAnimationFrame(shapeFrameRaf); shapeFrameRaf=requestAnimationFrame(()=>drawShapeFrames()); }
+addEventListener("resize",scheduleShapeFrames);
+
+
+function paintNear(){
+  const ev=evaluateBoard(board);
+  const lineCells=new Set(); const lineLenOf={};
+  ev.lines.forEach(l=>l.cells.forEach(i=>{ lineCells.add(i); lineLenOf[i]=Math.max(lineLenOf[i]||0,l.len); }));
+  const shapeCells=new Set(); ev.shapes.forEach(x=>x.cells.forEach(i=>shapeCells.add(i)));
+  document.querySelectorAll(".cell").forEach((el,i)=>{
+    el.classList.toggle("near",ev.nearCells.has(i)&&started&&game.phase==="playing"&&!isHost&&!lineCells.has(i));
+    el.classList.toggle("line-done",lineCells.has(i));
+    el.classList.toggle("line-5",lineCells.has(i)&&lineLenOf[i]===5);
+    el.classList.toggle("line-6",lineCells.has(i)&&lineLenOf[i]>=6);
+    el.classList.toggle("shape-done",shapeCells.has(i)&&!lineCells.has(i));
+  });
+  drawShapeFrames(ev);
+  const a=$("#nearAlert");
+  if(started&&game.phase==="playing"&&!isHost&&ev.nearCount>0){ const need=Array.from(ev.nearCells).map(i=>board[i].n).sort((x,y)=>x-y); a.textContent="🔥 注意：你有 "+ev.nearCount+" 條線只差 1 格！缺的號碼是 "+need.join("、")+" — 抽到就成線！"; a.classList.add("show"); }
+  else a.classList.remove("show");
+  return ev;
+}
+let scoreWriteTimer=null, lastWrittenScore=null;
+function refreshScore(announce){
+  const ev=evaluateBoard(board);
+  const newLines=ev.lines.filter(l=>!prevLineIds.has(l.id));
+  const grown=ev.lines.filter(l=>prevLineIds.has(l.id)&&(prevLineLens[l.id]||0)<l.len);
+  const newShapes=ev.shapes.filter(x=>!prevShapeIds.has(x.id));
+  const gainedTotal=ev.baseScore-prevBaseScore;
+  score=ev.baseScore; linesDone=ev.lines.length; shapesDone=ev.shapes;
+  prevLineIds=ev.lineIds; prevBaseScore=ev.baseScore; prevShapeIds=ev.shapeIds;
+  prevLineLens={}; ev.lines.forEach(l=>prevLineLens[l.id]=l.len);
+  paintNear();
+  if(announce&&!isHost&&newShapes.length){
+    const hasFrame=newShapes.some(x=>x.special);
+    sfx.line(); setTimeout(()=>sfx.gold(),250); vibrate([100,60,100,60,300]); confetti(); if(hasFrame){ setTimeout(confetti,300); setTimeout(confetti,650); }
+    const w=$("#winAlert");
+    w.textContent="🧩✨ 形狀完成！"+newShapes.map(x=>"「"+x.label+"」+"+x.pts+" 分"+(x.dbl?"（包含 ×2 格，形狀分 ×2）":"")).join("、")+"（本號共 +"+gainedTotal+" 分）— 目前 "+linesDone+" 條線、"+score+" 分。"+(hasFrame?"🏆 你湊出 4×4 方框，拿到「形狀特別獎」資格！":"");
+    w.classList.add("show");
+  } else if(announce&&!isHost&&(newLines.length||grown.length)){
+    sfx.line(); vibrate([80,60,80,60,200]); confetti();
+    const w=$("#winAlert");
+    w.textContent=newLines.length?("🎉 新連線 +"+gainedTotal+" 分！目前共 "+linesDone+" 條線、總分 "+score+" 分 — 看上方名次有沒有往前衝。"):("🔥 連線變長了！"+grown.map(l=>l.len+" 連").join("、")+" 加碼 +"+gainedTotal+" 分 — 目前共 "+linesDone+" 條線、"+score+" 分。");
+    w.classList.add("show");
+  }
+  /* 分數寫回自己的玩家文件（主持端彙整排行榜的依據之一） */
+  if(joined&&!isHost&&me&&lastWrittenScore!==score+"_"+linesDone){
+    lastWrittenScore=score+"_"+linesDone;
+    clearTimeout(scoreWriteTimer);
+    scoreWriteTimer=setTimeout(()=>{ playerRef().update({score:score,lines:linesDone,shapes:shapesDone.length,lastSeen:serverTs()}).catch(()=>{}); },600);
+  }
+  updateStats();
+  return ev;
+}
+function renderHistory(){
+  const h=$("#history");
+  if(!drawn.length){ h.innerHTML='<span style="background:var(--surface2);color:var(--muted);width:auto;padding:0 10px;border-radius:999px;font-size:12px">'+(game.phase==="lobby"?"等待主持人開始":"尚未抽號")+"</span>"; return; }
+  const luckySet=new Set(game.luckyNums||[]);
+  h.innerHTML=drawn.map(n=>'<span'+(luckySet.has(n)?' class="lucky-pick" title="幸運兒選的號碼"':"")+">"+n+"</span>").join("");
+  const log=$("#luckyLog");
+  const entries=(game.log||[]).slice(-12);
+  log.innerHTML=entries.length?entries.map(e=>'<div class="entry">'+esc(e.text)+"</div>").join(""):'<span class="empty">本場尚未使用特權（目前先不限次數、同一人可重複當選）</span>';
+}
+function updateStats(){
+  { const ps=allPlayers(); $("#statScore").textContent=ps.length?Math.max.apply(null,ps.map(p=>p.score)):"—"; }
+  $("#statLines").textContent=isHost?(allPlayers().length+" 人"):(linesDone+" 條");
+  const limit=game.drawLimit||DRAW_LIMIT_DEFAULT;
+  $("#progBar").style.width=Math.min(100,Math.round(drawn.length/limit*100))+"%";
+  $("#progRight").textContent="抽號進度 "+drawn.length+" / "+limit;
+  $("#hudDrawn").textContent=drawn.length; $("#hudLimit").textContent=limit;
+  $("#drawCount").textContent=drawn.length; $("#drawLimitText").textContent=limit;
+  $("#progText").textContent=game.phase==="lobby"?"等待主持人開始（開抽前可換盤）":game.phase==="ended"?("已結算 · 共抽 "+drawn.length+" 號"):("已抽 "+drawn.length+" / "+limit+" 號"+(isHost?"":" · "+linesDone+" 條線 · 形狀 "+shapesDone.length+" 個 · 問答答對 "+quizCorrect+" 題"));
+  renderHistory();
+  renderLB();
+}
+function renderLB(){
+  const rows=rankByScore(allPlayers());
+  const myIdx=rows.findIndex(r=>r.you);
+  const sr=$("#statRank");
+  if(sr) sr.textContent=isHost?("主持中"):(joined&&game.phase!=="lobby"&&myIdx>=0?("第 "+(myIdx+1)+" 名"):"—");
+  const rt3=$("#rankTop3");
+  if(rt3){
+    if(rows.length&&game.phase!=="lobby") rt3.innerHTML=rows.slice(0,3).map((r,i)=>["🥇","🥈","🥉"][i]+" <b>"+esc(r.name)+"</b> "+r.score+" 分").join("　·　")+"　<span style='color:var(--muted);font-weight:500'>／共 "+rows.length+" 人</span>";
+    else rt3.textContent=rows.length?("已登入 "+rows.length+" 人 · 等待主持人開始"):"🥇🥈🥉 開始後這裡顯示前三名（總分排名，同分比連線）";
+  }
+  const hg=$("#hudGap");
+  if(hg){ if(isHost) hg.textContent=rows.length?rows[0].score+" 分":"—"; else if(!joined||game.phase==="lobby"||myIdx<0) hg.textContent="—"; else if(myIdx===0) hg.textContent="領先中"; else hg.textContent=(rows[0].score-score)+" 分"; }
+  const lb=$("#leaderboard");
+  if(!rows.length){ lb.innerHTML='<p class="sub">進入遊戲後這裡顯示全場排名。</p>'; }
+  else lb.innerHTML=rows.map((r,i)=>'<div class="lb-row'+(r.you?" you":"")+'"><span style="font-weight:900;width:22px">'+(i+1)+'</span><span class="avatar" style="background:'+r.color+'">'+esc(String(r.name||"?")[0])+'</span><div class="lb-main"><b>'+esc(r.name)+'</b>'+(r.table?' <span style="color:var(--muted);font-size:12px">'+esc(r.table)+"</span>":"")+'<div class="lb-bar"><i style="width:'+Math.min(100,rows[0]&&rows[0].score?r.score/rows[0].score*100:0)+'%"></i></div></div><span class="lb-score">'+r.score+' 分<br><span style="font-size:12px;color:var(--muted)">'+r.lines+' 條線</span></span></div>').join("");
+  if(isHost){ renderHostPanel(); renderPlayerMgmt(); }
+}
+function renderHostPanel(){
+  const hp=$("#hostPanel"); if(!hp||!isHost) return;
+  const info=laggingInfo();
+  const counts={}; info.players.forEach(p=>{counts[p.lines]=(counts[p.lines]||0)+1});
+  $("#lineDist").innerHTML=[0,1,2,3].map(n=>'<span><b>'+(counts[n]||0)+' 人</b>'+n+' 條線</span>').join("")+'<span><b>'+info.players.filter(p=>p.lines>=4).length+' 人</b>4+ 條線</span>';
+  const sorted=info.players.slice().sort((a,b)=>a.lines-b.lines||a.score-b.score);
+  hp.innerHTML='<p class="sub" style="margin-bottom:4px">全場 '+info.players.length+' 人 · 最高 <b style="color:var(--ink)">'+info.maxLines+' 條</b> · 最低 <b style="color:var(--ink)">'+info.minLines+' 條</b>'+(info.laggingAll.length?' · <b style="color:var(--red)">low 名單 '+info.laggingAll.length+' 人</b>':' · 尚未出現 low 名單（需最低、落後 ≥2 條、總分 ≤10）')+'</p>'+
+    sorted.map(p=>{
+      const isLow=info.laggingAll.some(l=>l.uid===p.uid);
+      return '<div class="host-row'+(isLow?" lagging":"")+'"><span class="avatar" style="background:'+p.color+';width:30px;height:30px;flex-basis:30px;font-size:12px">'+esc(String(p.name||"?")[0])+'</span><span style="flex:1;min-width:0"><b>'+esc(p.name)+'</b> <span style="color:var(--muted);font-size:12px">'+p.lines+' 條線 · '+p.score+' 分</span></span>'+(isLow?'<span class="lag-badge">LOW</span>':'')+(isLow&&game.phase==="playing"&&!game.lucky?'<button class="pick-btn" data-pick="'+p.uid+'">指定他</button>':"")+'</div>';
+    }).join("");
+  hp.querySelectorAll("[data-pick]").forEach(b=>{ b.onclick=()=>designateLucky(b.getAttribute("data-pick")); });
+  const can=game.phase==="playing"&&info.lagging.length>0&&!game.lucky;
+  const hb=$("#btnHostLucky");
+  hb.disabled=!can;
+  hb.textContent=game.phase!=="playing"?"🍀 開始本場後才會出現 low 名單":game.lucky?"🍀 幸運兒選擇中…":info.lagging.length?("🍀 從 low 名單選幸運兒（"+info.lagging.length+" 人符合 · 不限次數）→"):"🍀 目前沒有 low 名單";
+  const hb2=$("#btnHostLucky2"); if(hb2) hb2.disabled=!can;
+}
+function renderPlayerMgmt(){
+  if(!isHost) return;
+  const now=Date.now();
+  const online=hostPlayers.filter(p=>p.lastSeenMs&&now-p.lastSeenMs<90000).length;
+  const nameCounts={}; hostPlayers.forEach(p=>{ nameCounts[p.name]=(nameCounts[p.name]||0)+1; });
+  const dupGroups=Object.values(nameCounts).filter(c=>c>1).length;
+  $("#pcTotal").textContent=hostPlayers.length;
+  $("#pcOnline").textContent=online;
+  $("#pcDupName").textContent=dupGroups;
+  const listEl=$("#playerList"); const keepScroll=listEl.scrollTop;
+  listEl.innerHTML=hostPlayers.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(p=>{
+    const on=p.lastSeenMs&&now-p.lastSeenMs<90000;
+    return '<div class="player-row"><span class="pdot'+(on?" on":"")+'"></span><b>'+esc(p.name)+'</b>'+(p.table?'<span style="color:var(--muted)">'+esc(p.table)+"</span>":"")+(nameCounts[p.name]>1?'<span class="merge-badge">同名疑似重複</span>':"")+'<span style="margin-left:auto;color:var(--muted)">'+(on?"在線":"離線")+" · 登入 "+(p.logins||1)+" 次</span>"+'<button class="del-btn'+(armedDeleteUid===p.uid?" armed":"")+'" data-del="'+p.uid+'">'+(armedDeleteUid===p.uid?"確定刪除？":"刪除")+'</button></div>';
+  }).join("")||'<p class="sub">尚無玩家登入。</p>';
+  listEl.scrollTop=keepScroll;
+  document.querySelectorAll("[data-del]").forEach(b=>{ b.onclick=()=>{
+    const uid=b.getAttribute("data-del");
+    if(armedDeleteUid===uid){ armedDeleteUid=null; db.collection("v3_players").doc(uid).delete().catch(e=>hostMsg("刪除失敗："+e.message)); }
+    else { armedDeleteUid=uid; renderPlayerMgmt(); setTimeout(()=>{ if(armedDeleteUid===uid){ armedDeleteUid=null; renderPlayerMgmt(); } },4000); }
+  }; });
+}
+function armConfirm(btn,label,fn){
+  if(btn.dataset.armed){ btn.dataset.armed=""; btn.classList.remove("armed"); btn.textContent=btn.dataset.orig||btn.textContent; fn(); return; }
+  btn.dataset.orig=btn.textContent; btn.dataset.armed="1"; btn.classList.add("armed"); btn.textContent=label;
+  setTimeout(()=>{ if(btn.dataset.armed){ btn.dataset.armed=""; btn.classList.remove("armed"); btn.textContent=btn.dataset.orig; } },4000);
+}
+/* ---------- Firebase 初始化與登入 ---------- */
+let listenersStarted=false, armedDeleteUid=null, remindedAt=new Set(), lastGoldCheckedLen=-1, hostLuckyBefore=null, publishTimer=null, lastPublishHash="", processingPending=new Set(), processingQuizAnswers=new Set();
+function initFirebase(){
+  if(typeof firebase==="undefined"){ connMsg("⚠ 同步元件載入失敗，請確認網路後重新整理。",true); return false; }
+  try{
+    /* 管理員端用獨立的 Firebase app 名稱：同一支手機同時開玩家端測試時，
+       管理員登入與玩家匿名身分分開保存，不會互相踢掉。 */
+    const app=firebase.initializeApp(firebaseConfig,"admin");
+    auth=app.auth(); db=app.firestore();
+  }catch(e){ connMsg("⚠ 同步初始化失敗："+e.message,true); return false; }
+  auth.onAuthStateChanged(user=>{
+    me=user;
+    if(!user){ joined=false; isHost=false; document.body.classList.remove("host"); showLogin(); return; }
+    if(user.uid===HOST_UID){ enterHost(); return; }
+    connMsg("⚠ 這個帳號不是管理員帳號，已登出。請用你原本的管理員帳號登入。",true);
+    auth.signOut().catch(()=>{});
+    joined=false; isHost=false; document.body.classList.remove("host"); showLogin();
+  });
+  return true;
+}
+function showLogin(){
+  $("#loginBox").style.display="block"; $("#userBar").style.display="none";
+}
+function showUserBar(text){
+  $("#loginBox").style.display="none"; $("#userBar").style.display="flex";
+  $("#userBarText").textContent=text;
+}
+function enterHost(){
+  if(joined&&isHost) return;
+  joined=true; isHost=true; document.body.classList.add("host");
+  showUserBar("🎙 管理員模式 · 你按的每一下全場同步（你不算玩家人數）");
+  ac();
+  startListeners();
+  syncBoard(false);
+  hostMsg("已登入主持模式。");
+}
+$("#btnHostLogin").onclick=async()=>{
+  const email=$("#inHostEmail").value.trim(), pwd=$("#inHostPwd").value;
+  if(!email||!pwd){ connMsg("請輸入管理員 Email 與密碼。",true); return; }
+  if(!auth){ connMsg("⚠ 同步元件尚未就緒，請重新整理。",true); return; }
+  ac();
+  try{
+    const cred=await auth.signInWithEmailAndPassword(email,pwd);
+    if(cred.user.uid!==HOST_UID){ await auth.signOut(); connMsg("⚠ 這個帳號不是管理員帳號。",true); }
+  }catch(e){ connMsg("⚠ 管理員登入失敗："+e.message,true); }
+};
+$("#btnLogout").onclick=async()=>{ try{ await auth.signOut(); }catch(e){} location.reload(); };
+/* ---------- 同步監聽 ---------- */
+function startListeners(){
+  if(listenersStarted||!db) return;
+  listenersStarted=true;
+  unsubs.push(gameRef().onSnapshot(snap=>{
+    const data=snap.exists?snap.data():null;
+    onGameUpdate(data?Object.assign(freshGame(),data):freshGame());
+  },e=>{ hostMsg("遊戲同步失敗（"+e.code+"）："+e.message); }));
+  unsubs.push(db.collection("v3_players").onSnapshot(snap=>{
+    hostPlayers=snap.docs.map(d=>{
+      const p=Object.assign({uid:d.id},d.data());
+      p.color=colorFor(p.uid);
+      p.lastSeenMs=p.lastSeen&&p.lastSeen.toMillis?p.lastSeen.toMillis():0;
+      if(p.nums&&p.types){ const ev=evaluateBoard(boardFromDoc(p,game.history)); p.score=ev.baseScore; p.lines=ev.lines.length; p.shapes=ev.shapes.length; }
+      else { p.score=p.score||0; p.lines=p.lines||0; p.shapes=p.shapes||0; }
+      return p;
+    });
+    renderLB();
+    publishLeaderboard();
+    checkGoldAlert();
+    processQuizAnswers();
+  },e=>hostMsg("玩家同步失敗："+e.message)));
+  unsubs.push(db.collection("v3_pending").onSnapshot(snap=>{
+    snap.docs.forEach(d=>processPending(d.id,d.data()));
+  },e=>hostMsg("幸運兒同步失敗："+e.message)));
+}
+function syncBoard(announce){
+  drawn=(game.history||[]).slice();
+  started=game.phase!=="lobby";
+  board=trackerBoard(drawn);
+  renderBoard();
+  refreshScore(!!announce);
+  if(!game.rolling) $("#bigNum").textContent=drawn.length?drawn[drawn.length-1]:"—";
+}
+function showBanner(text){
+  const b=$("#syncBanner");
+  if(text){ b.textContent=text; b.classList.add("show"); } else b.classList.remove("show");
+}
+function onGameUpdate(next){
+  const prev=game; game=next;
+  const hist=game.history||[];
+  const grew=hist.length>lastHistoryLen;
+  const shrank=hist.length<lastHistoryLen;
+  if(shrank){ remindedAt=new Set(); settledShown=false; lastGoldCheckedLen=-1; prevLineIds=new Set(); prevShapeIds=new Set(); prevBaseScore=0; prevLineLens={}; $("#winAlert").classList.remove("show"); }
+  if(game.phase==="lobby"&&prev.phase!=="lobby"){ settledShown=false; }
+  /* 抽號滾動動畫 */
+  if(game.rolling&&!rollInt){
+    rollInt=setInterval(()=>{ const pool=Array.from({length:36},(_,i)=>i+1).filter(n=>!hist.includes(n)); $("#bigNum").textContent=pool.length?pool[Math.floor(Math.random()*pool.length)]:"—"; },80);
+  }else if(!game.rolling&&rollInt){ clearInterval(rollInt); rollInt=null; }
+  const announce=grew&&!firstGameSnap&&joined;
+  syncBoard(announce);
+  if(grew&&!firstGameSnap){
+    const n=hist[hist.length-1];
+    const ball=$("#bigBall"); ball.classList.remove("pop"); void ball.offsetWidth; ball.classList.add("pop");
+    sfx.draw();
+    if(isHost) hostAfterDraw(hist.length);
+  }
+  lastHistoryLen=hist.length;
+  /* 問答同步（管理員端只出題與判定，不作答） */
+  if(game.quiz&&game.quiz.status==="open"&&game.quiz.id!==lastQuizId) lastQuizId=game.quiz.id;
+  if(!game.quiz) lastQuizId=null;
+  /* 幸運兒同步 */
+  const luckyKey=game.lucky?(game.lucky.uid+"_"+game.lucky.deadline):"";
+  if(luckyKey!==lastLuckyKey){
+    lastLuckyKey=luckyKey;
+    if(game.lucky&&game.lucky.status==="choosing"){
+      showBanner("🍀 幸運兒是 "+game.lucky.name+"！他正在選號 / 大地震，全場一起看…");
+    }else{
+      showBanner("");
+    }
+  }
+  /* 金格倒數同步 */
+  if(game.goldCountdown&&game.goldCountdown.endsAt>Date.now()) startGoldCountdownDisplay(game.goldCountdown.endsAt);
+  else if(!game.goldCountdown&&goldCountInt){ clearInterval(goldCountInt); goldCountInt=null; showBanner(""); }
+  else if(game.goldAlert) showBanner("⭐ 有人開到金格（"+game.goldAlert.count+" 人）！按「金格加抽」全場倒數加抽，或忽略繼續。");
+  else if(!game.lucky&&!game.goldCountdown) showBanner("");
+  /* 結算 */
+  if(game.phase==="ended"&&!settledShown&&joined){ settledShown=true; showSettlement(); }
+  updateHostButtons();
+  firstGameSnap=false;
+}
+function showSettlement(){
+  stopAuto();
+  const rows=rankByScore(allPlayers());
+  const w=$("#winAlert");
+  w.textContent="🏁 本場結算！共 "+rows.length+" 人，前三名："+rows.slice(0,3).map((r,i)=>"第 "+(i+1)+" 名 "+r.name+"（"+r.score+" 分）").join("、")+"。頒獎後按「重置本場」開下一場。";
+  w.classList.add("show"); sfx.line(); updateStats();
+}
+function updateHostButtons(){
+  if(!isHost) return;
+  const playing=game.phase==="playing";
+  $("#btnDraw").disabled=!playing||game.rolling||!!game.goldCountdown||drawn.length>=(game.drawLimit||DRAW_LIMIT_DEFAULT);
+  $("#btnDraw").textContent=playing?("🎲 抽下一個號碼（"+drawn.length+" / "+(game.drawLimit||DRAW_LIMIT_DEFAULT)+"）"):"🎲 先按「開始本場」";
+  const st=$("#btnHostStart");
+  st.disabled=playing;
+  st.textContent=game.phase==="lobby"?"▶ 開始本場":playing?"▶ 進行中…":"▶ 重置並開始下一場";
+  $("#btnHostQuiz").disabled=!playing||!!(game.quiz&&game.quiz.status==="open")||!!game.lucky;
+  $("#btnHostGold").disabled=!(playing&&game.goldAlert&&!game.goldCountdown);
+  $("#btnHostGold").classList.toggle("pulse",!!(playing&&game.goldAlert));
+  $("#btnHostEnd").disabled=!playing;
+  renderHostPanel();
+}
+function publishLeaderboard(){
+  if(!isHost) return;
+  const rows=rankByScore(hostPlayers.map(p=>({uid:p.uid,name:p.name,table:p.table||"",score:p.score,lines:p.lines,shapes:p.shapes,quiz:p.quizCorrect||0,color:p.color})));
+  const hash=JSON.stringify(rows);
+  if(hash===lastPublishHash) return;
+  lastPublishHash=hash;
+  clearTimeout(publishTimer);
+  publishTimer=setTimeout(()=>{
+    db.collection("v3_public").doc("board").set({rows:rows,updatedAt:Date.now()}).catch(e=>hostMsg("排行榜同步失敗："+e.message));
+  },1200);
+}
+/* ---------- 主持人動作 ---------- */
+async function hostUpdate(obj){ try{ await gameRef().set(Object.assign({},game,obj),{merge:true}); }catch(e){ hostMsg("同步失敗（"+(e.code||"")+ "）："+e.message); } }
+function appendLog(text){ return (game.log||[]).concat([{text:text,at:Date.now()}]).slice(-30); }
+$("#btnHostStart").onclick=async()=>{
+  if(game.phase==="ended") await hostReset();
+  await hostUpdate({phase:"playing",startedAt:Date.now(),history:[],luckyNums:[],drawLimit:DRAW_LIMIT_DEFAULT,rolling:false,quiz:null,usedQuiz:[],quizMilestones:[],lucky:null,goldAlert:null,goldCountdown:null,goldExtras:0,log:[]});
+  hostMsg("本場開始！抽到 20 號停。");
+  tone(660,0,.12,"triangle",.15); tone(880,.12,.18,"triangle",.15);
+};
+async function hostDraw(){
+  if(!isHost||game.phase!=="playing"||game.rolling) return;
+  if(drawn.length>=(game.drawLimit||DRAW_LIMIT_DEFAULT)) return;
+  if(game.quiz&&game.quiz.status==="open"){ hostMsg("問答進行中，先等答完再抽。"); return; }
+  if(game.lucky){ hostMsg("幸運兒選擇中，先等他決定。"); return; }
+  if(game.goldCountdown){ hostMsg("金格倒數中…"); return; }
+  await hostUpdate({rolling:true,goldAlert:null});
+  setTimeout(async()=>{
+    const hist=(game.history||[]).slice();
+    const pool=Array.from({length:36},(_,i)=>i+1).filter(n=>!hist.includes(n));
+    if(!pool.length){ await hostUpdate({rolling:false}); return; }
+    const n=pool[Math.floor(Math.random()*pool.length)];
+    hist.push(n);
+    await hostUpdate({history:hist,rolling:false});
+  },1200);
+}
+$("#btnDraw").onclick=hostDraw;
+function hostAfterDraw(len){
+  /* 問答里程碑：第 5、11 號後自動出題 */
+  if((len===5||len===11)&&!(game.quizMilestones||[]).includes(len)){
+    setTimeout(()=>{ if(game.phase==="playing"&&!(game.quiz&&game.quiz.status==="open")) launchQuiz(len); },1600);
+  }
+  /* low 提醒：第 12、17 號 */
+  if((len===12||len===17)&&!remindedAt.has(len)){
+    remindedAt.add(len);
+    const info=laggingInfo();
+    hostMsg("🍀 第 "+len+" 號提醒：low 名單目前 "+info.lagging.length+" 人，走到落後者那桌看看，要不要開幸運兒時刻。");
+    if(info.lagging.length) sfx.near();
+  }
+  checkGoldAlert();
+  checkEndConditions();
+}
+function checkGoldAlert(){
+  if(!isHost||game.phase!=="playing") return;
+  const hist=game.history||[];
+  if(!hist.length||hist.length===lastGoldCheckedLen) return;
+  if(hist.length>=(game.drawLimit||DRAW_LIMIT_DEFAULT)) return;
+  if((game.goldExtras||0)>=GOLD_EXTRA_MAX) return;
+  if(game.goldAlert&&game.goldAlert.drawCount===hist.length) return;
+  lastGoldCheckedLen=hist.length;
+  const n=hist[hist.length-1];
+  const hits=hostPlayers.filter(p=>p.nums&&p.types&&p.nums[p.types.indexOf(2)]===n);
+  if(hits.length){
+    hostUpdate({goldAlert:{num:n,count:hits.length,names:hits.slice(0,5).map(p=>p.name),drawCount:hist.length}});
+    sfx.gold();
+  }
+}
+$("#btnHostGold").onclick=async()=>{
+  if(!game.goldAlert) return;
+  const endsAt=Date.now()+3350;
+  await hostUpdate({goldCountdown:{endsAt:endsAt},goldExtras:(game.goldExtras||0)+1,goldAlert:null});
+  setTimeout(async()=>{ await hostUpdate({goldCountdown:null}); hostDraw(); },3350);
+};
+function startGoldCountdownDisplay(endsAt){
+  if(goldCountInt) return;
+  const tickGold=()=>{
+    const remain=endsAt-Date.now();
+    if(remain<=350){ showBanner("⭐ 金格加抽！"); return; }
+    const c=Math.ceil((remain-350)/1000);
+    showBanner("⭐ 金格開中！全場加抽 1 號 — 一起倒數 "+Math.min(3,c)+"…");
+  };
+  tickGold(); sfx.gold(); vibrate([60,40,60]);
+  goldCountInt=setInterval(()=>{ if(Date.now()>endsAt+600){ clearInterval(goldCountInt); goldCountInt=null; showBanner(""); } else tickGold(); },250);
+}
+$("#btnHostExtend").onclick=async()=>{
+  const limit=(game.drawLimit||DRAW_LIMIT_DEFAULT)+5;
+  if(game.phase==="ended"){
+    await hostUpdate({phase:"playing",drawLimit:limit,startedAt:Date.now()-(GAME_SECONDS-120)*1000});
+    settledShown=false; hostMsg("已延長到 "+limit+" 號並重新開放抽號（倒數補 2 分鐘）。");
+  }else{
+    await hostUpdate({drawLimit:limit});
+    hostMsg("已延長：抽到 "+limit+" 號停。");
+  }
+};
+async function hostEnd(reason){
+  if(game.phase!=="playing") return;
+  stopAuto();
+  await hostUpdate({phase:"ended",rolling:false,quiz:null,lucky:null,goldAlert:null,goldCountdown:null});
+  hostMsg("已結算"+(reason?"（"+reason+"）":"")+"。");
+}
+$("#btnHostEnd").onclick=()=>hostEnd("主持人結算");
+function checkEndConditions(){
+  if(!isHost||game.phase!=="playing") return;
+  if(drawn.length>=(game.drawLimit||DRAW_LIMIT_DEFAULT)&&!game.goldCountdown&&!game.lucky&&!(game.quiz&&game.quiz.status==="open")){
+    setTimeout(()=>{ if(game.phase==="playing"&&drawn.length>=(game.drawLimit||DRAW_LIMIT_DEFAULT)) hostEnd("抽滿 "+(game.drawLimit||DRAW_LIMIT_DEFAULT)+" 號"); },1800);
+  }
+}
+async function hostReset(){
+  stopAuto();
+  const batch=db.batch();
+  hostPlayers.forEach(p=>{
+    const b=genBoardNums();
+    batch.update(db.collection("v3_players").doc(p.uid),{nums:b.nums,types:b.types,free:[],quizCorrect:0,quizLog:{},score:0,lines:0,shapes:0});
+  });
+  const pend=await db.collection("v3_pending").get();
+  pend.forEach(d=>batch.delete(d.ref));
+  batch.set(gameRef(),freshGame());
+  batch.set(db.collection("v3_public").doc("board"),{rows:hostPlayers.map(p=>({uid:p.uid,name:p.name,table:p.table||"",score:0,lines:0,shapes:0,quiz:0,color:p.color})),updatedAt:Date.now()});
+  await batch.commit();
+  lastPublishHash=""; settledShown=false; remindedAt=new Set(); lastGoldCheckedLen=-1;
+}
+$("#btnHostReset").onclick=e=>armConfirm(e.currentTarget,"確定重置？全場重新發盤",async()=>{ try{ await hostReset(); hostMsg("已重置：全場重新發盤，等待開始。"); }catch(err){ hostMsg("重置失敗："+err.message); } });
+$("#btnHostClear").onclick=e=>armConfirm(e.currentTarget,"確定清除所有玩家？",async()=>{
+  try{
+    const batch=db.batch();
+    hostPlayers.forEach(p=>batch.delete(db.collection("v3_players").doc(p.uid)));
+    const pend=await db.collection("v3_pending").get();
+    pend.forEach(d=>batch.delete(d.ref));
+    batch.set(gameRef(),freshGame());
+    batch.set(db.collection("v3_public").doc("board"),{rows:[],updatedAt:Date.now()});
+    await batch.commit();
+    lastPublishHash=""; hostMsg("已清除所有玩家與本場資料。");
+  }catch(err){ hostMsg("清除失敗："+err.message); }
+});
+function stopAuto(){ if(autoInt){clearInterval(autoInt);autoInt=null;const c=$("#chkAuto"); if(c)c.checked=false;} }
+$("#chkAuto").onchange=e=>{
+  stopAuto();
+  if(e.target.checked){
+    autoInt=setInterval(()=>{ if(game.phase==="playing"&&!game.rolling&&!(game.quiz&&game.quiz.status==="open")&&!game.lucky&&!game.goldCountdown) hostDraw(); },25000);
+    e.target.checked=true;
+    hostMsg("自動抽號開啟：每 25 秒 1 號（問答／幸運兒／金格倒數時自動暫停）。");
+  }
+};
+/* 主持端看門狗：問答逾時關閉、幸運兒逾時作廢、12 分鐘到結算 */
+setInterval(()=>{
+  if(!isHost||!joined) return;
+  const now=Date.now();
+  if(game.quiz&&game.quiz.status==="open"&&now>game.quiz.endsAt+1500) hostUpdate({quiz:Object.assign({},game.quiz,{status:"closed"})});
+  if(game.lucky&&game.lucky.status==="choosing"&&now>game.lucky.deadline+800){
+    hostUpdate({lucky:null,log:appendLog("⏰ 幸運兒 "+game.lucky.name+" 超過 "+LUCKY_SECONDS+" 秒沒決定，特權作廢，遊戲繼續。")});
+  }
+  if(game.phase==="playing"&&game.startedAt&&now-game.startedAt>=GAME_SECONDS*1000) hostEnd("12 分鐘到");
+  checkEndConditions();
+},1000);
+/* 倒數顯示（全場同步以主持端 startedAt 為準） */
+setInterval(()=>{
+  const el=$("#statTimer"); if(!el) return;
+  if(game.phase==="playing"&&game.startedAt){
+    const remain=Math.max(0,GAME_SECONDS-Math.floor((Date.now()-game.startedAt)/1000));
+    el.textContent=fmt(remain);
+  }else if(game.phase==="lobby") el.textContent=fmt(GAME_SECONDS);
+  else if(game.phase==="ended") el.textContent="結算";
+},500);
+/* ---------- 問答（管理員端出題與判定；答案只留在這一頁） ---------- */
+async function launchQuiz(milestone){
+  if(!isHost||game.phase!=="playing"||game.lucky) return;
+  const used=game.usedQuiz||[];
+  let pool=BANK.map((_,i)=>i).filter(i=>!used.includes(i));
+  if(!pool.length) pool=BANK.map((_,i)=>i);
+  const qIdx=pool[Math.floor(Math.random()*pool.length)];
+  const q=BANK[qIdx];
+  /* 只把題目與選項送到玩家手機，不送正確答案與解析 */
+  const quiz={id:"q"+Date.now(),qIdx:qIdx,cat:q.cat,q:q.q,opts:shuffle(q.opts.slice()),endsAt:Date.now()+QUIZ_SECONDS*1000,status:"open"};
+  await hostUpdate({quiz:quiz,usedQuiz:used.concat([qIdx]),quizMilestones:milestone?(game.quizMilestones||[]).concat([milestone]):(game.quizMilestones||[])});
+  hostMsg("問答已出題，全場作答中（"+QUIZ_SECONDS+" 秒）。答對判定由這一頁自動處理，請不要關掉管理員端。");
+}
+$("#btnHostQuiz").onclick=()=>launchQuiz(null);
+function processQuizAnswers(){
+  hostPlayers.forEach(p=>{
+    if(p.quizAnswer&&p.quizAnswer.quizId&&(!p.quizLog||p.quizLog[p.quizAnswer.quizId]===undefined)) processQuizAnswer(p);
+  });
+}
+async function processQuizAnswer(p){
+  const ans=p.quizAnswer, key=p.uid+"_"+ans.quizId;
+  if(processingQuizAnswers.has(key)) return;
+  processingQuizAnswers.add(key);
+  try{
+    const q=BANK[ans.qIdx];
+    if(!q) return;
+    const ref=db.collection("v3_players").doc(p.uid);
+    await db.runTransaction(async tx=>{
+      const snap=await tx.get(ref);
+      if(!snap.exists) return;
+      const data=snap.data();
+      if(data.quizLog&&data.quizLog[ans.quizId]!==undefined) return; /* 已判定過，不重複發獎 */
+      const a=data.quizAnswer||ans;
+      const correct=!!a.choice&&a.choice===q.opts[q.a];
+      let rewardNum=null;
+      const upd={};
+      upd["quizLog."+ans.quizId]=correct;
+      if(correct){
+        const free=new Set(data.free||[]), hist=new Set(game.history||[]);
+        const un=(data.nums||[]).filter(n=>!free.has(n)&&!hist.has(n));
+        if(un.length){ rewardNum=un[Math.floor(Math.random()*un.length)]; upd.free=firebase.firestore.FieldValue.arrayUnion(rewardNum); }
+        upd.quizCorrect=firebase.firestore.FieldValue.increment(1);
+      }
+      upd.quizResult={quizId:ans.quizId,correct:correct,timeout:!!a.timeout,correctText:q.opts[q.a],note:q.note||"",rewardNum:rewardNum,at:Date.now()};
+      tx.update(ref,upd);
+    });
+  }catch(e){ hostMsg("問答判定失敗："+e.message); }
+  finally{ processingQuizAnswers.delete(key); }
+}
+/* ---------- 幸運兒（主持端選人，被選中者手機跳出二選一） ---------- */
+let luckyTimerInt=null,luckyBusy=false;
+function stopLuckyTimer(){ clearInterval(luckyTimerInt); luckyTimerInt=null; $("#luckyTimer").style.display="none"; }
+function openLuckyHost(){
+  if(!isHost||game.phase!=="playing"||game.lucky) return;
+  if(game.quiz&&game.quiz.status==="open"){ hostMsg("問答進行中，結束後再開幸運兒。"); return; }
+  const info=laggingInfo();
+  $("#luckyResult").className="quiz-result"; $("#luckyResult").innerHTML="";
+  $("#btnLuckyClose").style.display="block";
+  if(!info.lagging.length){
+    $("#luckyName").textContent="🍀 目前沒有 low 名單";
+    $("#luckyCandidates").innerHTML='<p class="sub" style="text-align:center">low 定義（D）：連線最低、落後最高 ≥2 條、總分 ≤10。目前最高 '+info.maxLines+' 條、最低 '+info.minLines+' 條。等差距拉開再來。</p>';
+    $("#btnLuckyPick").style.display="none";
+  }else{
+    $("#luckyName").textContent="從 low 名單選出幸運兒（"+info.lagging.length+" 人）";
+    $("#luckyCandidates").innerHTML=info.lagging.map(p=>'<div class="host-row lagging"><span style="flex:1"><b>'+esc(p.name)+'</b> <span style="color:var(--muted);font-size:12px">'+p.lines+' 條線 · '+p.score+' 分</span></span><span class="lag-badge">LOW</span><button class="pick-btn" data-desig="'+p.uid+'">指定他</button></div>').join("");
+    $("#luckyCandidates").querySelectorAll("[data-desig]").forEach(b=>{ b.onclick=()=>designateLucky(b.getAttribute("data-desig")); });
+    $("#btnLuckyPick").style.display="block";
+  }
+  $("#luckyOverlay").classList.add("show");
+}
+$("#btnHostLucky").onclick=openLuckyHost;
+$("#btnHostLucky2").onclick=openLuckyHost;
+async function startLuckyFor(uid,how){
+  const p=hostPlayers.find(x=>x.uid===uid);
+  if(!p) return;
+  hostLuckyBefore={uid:uid,lines:p.lines,score:p.score};
+  await hostUpdate({lucky:{uid:uid,name:p.name,status:"choosing",deadline:Date.now()+LUCKY_SECONDS*1000,how:how},goldAlert:null});
+  $("#luckyOverlay").classList.remove("show");
+  hostMsg("🍀 幸運兒是 "+p.name+"（"+how+"），等他 "+LUCKY_SECONDS+" 秒內決定。");
+  sfx.good();
+}
+function designateLucky(uid){
+  const info=laggingInfo();
+  if(!info.lagging.some(p=>p.uid===uid)){ hostMsg("只能指定 low 名單內的人。"); return; }
+  startLuckyFor(uid,"主持人指定");
+}
+$("#btnLuckyPick").onclick=()=>{
+  if(luckyBusy) return;
+  const pool=laggingInfo().lagging;
+  if(!pool.length) return;
+  luckyBusy=true;
+  $("#luckyCandidates").innerHTML="";
+  let i=0;
+  const spin=setInterval(()=>{
+    $("#luckyName").textContent="🎰 "+pool[Math.floor(Math.random()*pool.length)].name;
+    tone(500+Math.random()*300,0,.06,"triangle",.08); i++;
+    if(i>12){
+      clearInterval(spin); luckyBusy=false;
+      const winner=pool[Math.floor(Math.random()*pool.length)];
+      $("#luckyName").textContent="🍀 幸運兒："+winner.name;
+      startLuckyFor(winner.uid,"系統從 low 名單抽出");
+    }
+  },90);
+};
+$("#btnLuckyClose").onclick=()=>{ stopLuckyTimer(); $("#luckyOverlay").classList.remove("show"); syncBoard(false); };
+/* 主持端採納幸運兒選擇 */
+async function processPending(uid,data){
+  if(!isHost||processingPending.has(uid)) return;
+  processingPending.add(uid);
+  try{
+    const ref=db.collection("v3_pending").doc(uid);
+    if(!game.lucky||game.lucky.uid!==uid){ await ref.delete().catch(()=>{}); return; }
+    const name=game.lucky.name;
+    if(data.choice==="pick"&&Number.isInteger(data.number)&&data.number>=1&&data.number<=36&&!drawn.includes(data.number)){
+      const hist=drawn.concat([data.number]);
+      await hostUpdate({history:hist,luckyNums:(game.luckyNums||[]).concat([data.number]),lucky:null,goldAlert:null,
+        log:appendLog("🍀 幸運兒 "+name+" 選了 "+data.number+" 號，全場一起開！")});
+      sfx.good(); confetti();
+      hostAfterDraw(hist.length);
+    }else if(data.choice==="quake"){
+      const p=hostPlayers.find(x=>x.uid===uid);
+      const before=hostLuckyBefore&&hostLuckyBefore.uid===uid?hostLuckyBefore:null;
+      const afterText=p?("重排後 "+p.lines+" 條線、"+p.score+" 分"):"";
+      const beforeText=before?("（原本 "+before.lines+" 條線、"+before.score+" 分）"):"";
+      await hostUpdate({lucky:null,log:appendLog("🌋 幸運兒 "+name+" 發動大地震，只打散自己的盤"+beforeText+" → "+afterText+"。其他人不受影響。")});
+      sfx.quake(); vibrate([120,50,120]);
+    }else if(data.choice==="pass"){
+      await hostUpdate({lucky:null,log:appendLog("🍀 幸運兒 "+name+" 放棄這次特權。")});
+    }else{
+      await hostUpdate({lucky:null,log:appendLog("🍀 幸運兒 "+name+" 的選擇無效，特權作廢。")});
+    }
+    await ref.delete().catch(()=>{});
+  }finally{ processingPending.delete(uid); }
+}
+/* ---------- 自我測試 / 30 人模擬 / 題庫列表 ---------- */
+function runLineTests(){
+  const mk=(marks,doubles)=>{ const bd=Array.from({length:36},()=>({marked:false,type:"normal"})); (doubles||[]).forEach(i=>bd[i].type="double"); marks.forEach(i=>bd[i].marked=true); return bd; };
+  const R=(r,cs)=>cs.map(c=>r*6+c), C=(c,rs)=>rs.map(r=>r*6+c);
+  const cases=[
+    {name:"空盤 — 0 條線、0 分", bd:mk([]), lines:0, score:0},
+    {name:"橫向 4 連 — 先不算，0 條線、0 分", bd:mk(R(0,[0,1,2,3])), lines:0, score:0},
+    {name:"橫向 5 連 — 還是 1 條線、加碼到 25 分（不是 20）", bd:mk(R(1,[0,1,2,3,4])), lines:1, score:25},
+    {name:"橫向 6 連 — 還是 1 條線、跳級到 50 分（不是 30）", bd:mk(R(2,[0,1,2,3,4,5])), lines:1, score:50},
+    {name:"直向 4 連 — 先不算，0 條線、0 分", bd:mk(C(3,[0,1,2,3])), lines:0, score:0},
+    {name:"直向 6 連 — 1 條線、50 分", bd:mk(C(4,[0,1,2,3,4,5])), lines:1, score:50},
+    {name:"斜線 ↘ 4 連 — 先不算，0 條線、0 分", bd:mk([0,7,14,21]), lines:0, score:0},
+    {name:"斜線 ↘ 5 連 — 1 條線、35 分", bd:mk([0,7,14,21,28]), lines:1, score:35},
+    {name:"斜線 ↘ 6 連 — 1 條線、70 分", bd:mk([0,7,14,21,28,35]), lines:1, score:70},
+    {name:"斜線 ↙ 4 連 — 先不算，0 條線、0 分", bd:mk([5,10,15,20]), lines:0, score:0},
+    {name:"橫＋直交叉各 4 連 — 4 連不算線（0 條），交點湊出十字 20，總分 20 分", bd:mk(R(1,[0,1,2,3]).concat(C(2,[0,1,2,3]))), lines:0, score:20, shapes:1},
+    {name:"4 連經過 ×2 格 — 4 連不算線，0 條線、0 分", bd:mk(R(0,[0,1,2,3]),[2]), lines:0, score:0},
+    {name:"5 連經過 ×2 格 — 連線不加倍，1 條線、25 分", bd:mk(R(3,[0,1,2,3,4]),[20]), lines:1, score:25},
+    {name:"形狀：2×2 包含 ×2 格 — 形狀分 ×2，5→10 分", bd:mk([0,1,6,7],[1]), lines:0, score:10, shapes:1},
+    {name:"形狀：十字包含 ×2 格 — 形狀分 ×2，20→40 分", bd:mk([1,6,7,8,13],[7]), lines:0, score:40, shapes:1},
+    {name:"形狀：4×4 方框包含 ×2 格 — 邊線只有 4 連不算線，方框 40×2 = 80 分", bd:mk([0,1,2,3,6,12,9,15,18,19,20,21],[0]), lines:0, score:80, shapes:1},
+    {name:"形狀：2×2 包含兩格 ×2 — 只 ×2 一次，10 分（不是 20）", bd:mk([0,1,6,7],[0,7]), lines:0, score:10, shapes:1},
+    {name:"差一格到 5 連 — 4 連不算線、near=1", bd:mk(R(4,[0,1,2,3])), lines:0, score:0, near:1},
+    {name:"形狀：2×2 小方塊 — 0 條線、形狀 +5 分", bd:mk([0,1,6,7]), lines:0, score:5, shapes:1},
+    {name:"形狀：十字（中心＋上下左右）— 0 條線、+20 分", bd:mk([1,6,7,8,13]), lines:0, score:20, shapes:1},
+    {name:"形狀：4×4 方框 — 邊線只有 4 連不算線，只算方框 40 分", bd:mk([0,1,2,3,6,12,9,15,18,19,20,21]), lines:0, score:40, shapes:1},
+    {name:"重疊：2×3 區塊 — 裡面有 2 個共用格的 2×2，只算 1 個，+5 分（不是 10）", bd:mk([0,1,2,6,7,8]), lines:0, score:5, shapes:1},
+    {name:"重疊：3×2 區塊 — 同理只算 1 個 2×2，+5 分", bd:mk([0,1,6,7,12,13]), lines:0, score:5, shapes:1},
+    {name:"不重疊：左右分開的兩個 2×2 — 各自計分，+10 分、形狀 2 個", bd:mk([0,1,6,7,4,5,10,11]), lines:0, score:10, shapes:2},
+    {name:"不重疊：2×4 區塊 — 可切成 2 個不共格的 2×2（+10）；上下只有 4 連不算線，共 10 分", bd:mk([0,1,2,3,6,7,8,9]), lines:0, score:10, shapes:2},
+    {name:"重疊：2×2 與十字共用格子 — 只算分數高的十字 +20 分，2×2 不重複計分", bd:mk([0,1,6,7,8,13]), lines:0, score:20, shapes:1},
+    {name:"形狀＋連線共用格子 — 5 連（+25）與共用 2 格的 2×2（+5）兩邊都算，共 30 分", bd:mk([0,1,2,3,4,6,7]), lines:1, score:30, shapes:1},
+    {name:"重疊：2×2 被 4×4 方框包住 — 方框範圍內的 2×2 不計分，只算方框（滿版 4×4 最長只有 4 連不算線，方框 40＝40 分、形狀 1 個）", bd:mk([0,1,2,3,6,7,8,9,12,13,14,15,18,19,20,21]), lines:0, score:40, shapes:1},
+    {name:"不重疊：4×4 方框＋範圍外的 2×2 — 各自計分（邊線 4 連不算＋方框 40＋小方塊 5＝45 分、形狀 2 個）", bd:mk([0,1,2,3,6,12,9,15,18,19,20,21,28,29,34,35]), lines:0, score:45, shapes:2},
+    {name:"形狀：四角 — 四個角落全開，0 條線、+15 分", bd:mk([0,5,30,35]), lines:0, score:15, shapes:1},
+    {name:"形狀：四角包含 ×2 格 — 形狀分 ×2，15→30 分", bd:mk([0,5,30,35],[5]), lines:0, score:30, shapes:1},
+    {name:"重疊：四角與角落 2×2 共用角格 — 只算分數高的四角 +15 分，2×2 不重複計分", bd:mk([0,1,5,6,7,30,35]), lines:0, score:15, shapes:1},
+    {name:"形狀：字母 X — 雙斜線各 6 連（70＋70）＋X 形狀 60＝200 分、2 條線、形狀 1 個", bd:mk([0,7,14,21,28,35,5,10,15,20,25,30]), lines:2, score:200, shapes:1}
+  ];
+  const results=cases.map(tc=>{
+    const ev=evaluateBoard(tc.bd);
+    const ok=ev.lines.length===tc.lines&&ev.baseScore===tc.score&&(tc.near===undefined||ev.nearCount===tc.near)&&(tc.shapes===undefined||ev.shapes.length===tc.shapes);
+    return {name:tc.name, ok:ok, got:"線 "+ev.lines.length+" · "+ev.baseScore+" 分"+(ev.shapes.length?" · 形狀 "+ev.shapes.map(x=>x.label+"+"+x.pts).join("/"):"")+(ev.overlappedShapes?" · 重疊未計 "+ev.overlappedShapes+" 個":"")+(tc.near!==undefined?" · near "+ev.nearCount:"")};
+  });
+  /* 冪等性：同一盤面連算 3 次，結果必須完全一致（防重複計分） */
+  const bd=mk(R(0,[0,1,2,3,4]).concat([7,14,21]));
+  const s=[evaluateBoard(bd),evaluateBoard(bd),evaluateBoard(bd)].map(e=>e.lineIds.size+"/"+e.baseScore).join("|");
+  results.push({name:"冪等性 — 同盤面重算 3 次結果一致（不重複計分）", ok:s.split("|").every(v=>v===s.split("|")[0]), got:s});
+  /* low 定義（D 方案）測試：連線最低＋落後最高 ≥2 條＋總分 ≤10 */
+  const lowCases=[
+    {name:"low（D）：最低 0 條、最高 3 條、總分 5 → 是 low", ps:[{name:"a",lines:0,score:5},{name:"b",lines:3,score:80}], expect:["a"]},
+    {name:"low（D）：最低 0 條但總分 11（>10）→ 不是 low", ps:[{name:"a",lines:0,score:11},{name:"b",lines:3,score:80}], expect:[]},
+    {name:"low（D）：差距只有 1 條 → 沒有 low", ps:[{name:"a",lines:1,score:0},{name:"b",lines:2,score:50}], expect:[]},
+    {name:"low（D）：最低 1 條、最高 3 條、總分 10 → 是 low（邊界）", ps:[{name:"a",lines:1,score:10},{name:"b",lines:3,score:90},{name:"c",lines:2,score:30}], expect:["a"]},
+    {name:"low（D）：全場都 0 條 → 沒有 low", ps:[{name:"a",lines:0,score:0},{name:"b",lines:0,score:5}], expect:[]}
+  ];
+  lowCases.forEach(tc=>{ const got=laggingFrom(tc.ps).lagging.map(p=>p.name); results.push({name:tc.name,ok:JSON.stringify(got)===JSON.stringify(tc.expect),got:"low 名單："+(got.join("、")||"（空）")}); });
+  const passed=results.filter(r=>r.ok).length;
+  $("#testList").innerHTML=results.map(r=>'<div class="test-row"><span>'+r.name+'<br><span style="color:var(--muted);font-size:12px">實際：'+r.got+'</span></span><span class="'+(r.ok?"pass":"fail")+'">'+(r.ok?"✓ 通過":"✗ 失敗")+'</span></div>').join("");
+  $("#testSummary").textContent="測試結果："+passed+" / "+results.length+" 通過"+(passed===results.length?" — 連線算法驗證完成。":" — 有失敗案例，請檢查！");
+  window.__bingoLineTests=results;
+  return results;
+}
+
+
+/* ---------- 30 人同場模擬 ----------
+   產生 30 張獨立盤面，共用同一組抽號順序，每抽一號 30 張盤同時開格，
+   全部用 evaluateBoard 同一套計分（形狀不重疊、×2、連線加碼）重算。
+   排名用總分（同分比連線）；low 仍照連線定義（最低且落後最高 ≥2 條）。
+   無等級制，只統計分數分布與名次。 */
+let simPlayers=[],simPool=[],simDrawn=[],simTimer=null,simStarted=false;
+const SIM_COLORS=["#6d28d9","#0f766e","#b45309","#0369a1","#be185d","#15803d","#a16207","#7c2d12","#4338ca","#0e7490"];
+function simMakeBoard(){
+  const nums=shuffle(Array.from({length:36},(_,i)=>i+1));
+  const bd=nums.map(n=>({n:n,type:"normal",marked:false}));
+  const pos=shuffle(bd.map((_,i)=>i)); const dc=1+Math.floor(Math.random()*2);
+  for(let k=0;k<dc;k++) bd[pos[k]].type="double";
+  bd[pos[dc]].type="gold";
+  return bd;
+}
+function simRecalc(p){ const ev=evaluateBoard(p.board); p.lines=ev.lines.length; p.score=ev.baseScore; p.shapes=ev.shapes.length; }
+function renderSim(){
+  const grid=$("#simGrid"); if(!grid) return;
+  $("#simDrawn").textContent=simDrawn.length+" / 36";
+  if(!simPlayers.length){ grid.innerHTML=""; return; }
+  const lowInfo=laggingFrom(simPlayers);
+  const maxL=lowInfo.maxLines, minL=lowInfo.minLines;
+  const hasLow=lowInfo.lagging.length>0;
+  const lowSet=new Set(lowInfo.lagging.map(p=>p.name));
+  $("#simMaxLines").textContent=maxL+" 條";
+  $("#simLowCount").textContent=hasLow?lowSet.size+" 人":"0 人";
+  const counts={}; simPlayers.forEach(p=>{counts[p.lines]=(counts[p.lines]||0)+1});
+  $("#simDist").innerHTML=[0,1,2,3].map(n=>'<span><b>'+(counts[n]||0)+' 人</b>'+n+' 條線</span>').join("")+'<span><b>'+simPlayers.filter(p=>p.lines>=4).length+' 人</b>4+ 條線</span>';
+  const avgS=simPlayers.length?Math.round(simPlayers.reduce((s,x)=>s+x.score,0)/simPlayers.length):0;
+  const maxS=simPlayers.length?Math.max.apply(null,simPlayers.map(x=>x.score)):0;
+  const buckets=[[0,39],[40,64],[65,94],[95,9999]].map(rg=>simPlayers.filter(x=>x.score>=rg[0]&&x.score<=rg[1]).length);
+  $("#simTierText").innerHTML="分數分布（30 人）：0–39 分 <b style='color:var(--ink)'>"+buckets[0]+" 人</b> · 40–64 分 <b style='color:var(--ink)'>"+buckets[1]+" 人</b> · 65–94 分 <b style='color:var(--ink)'>"+buckets[2]+" 人</b> · 95 分以上 <b style='color:var(--ink)'>"+buckets[3]+" 人</b> · 最高 "+maxS+" 分 · 平均 "+avgS+" 分。"+(simDrawn.length>=36?"（36 號已抽完，這是整場最終結果）":simDrawn.length?"（目前抽到第 "+simDrawn.length+" 號，數字還會變）":"（尚未抽號）");
+  const sorted=rankByScore(simPlayers);
+  const pod=$("#simPodium");
+  if(pod) pod.innerHTML="🏆 模擬前三名（總分排名）："+sorted.slice(0,3).map((p,i)=>["🥇","🥈","🥉"][i]+" 第 "+(i+1)+" 名 "+p.name+"（"+p.score+" 分 · "+p.lines+" 條線）").join("　");
+  const hist=$("#simHistory");
+  hist.innerHTML=simDrawn.length?simDrawn.map(n=>"<span>"+n+"</span>").join(""):'<span style="background:var(--surface2);color:var(--muted);width:auto;padding:0 10px;border-radius:999px;font-size:12px">已發 30 張盤，按「抽下一號」開始</span>';
+  grid.innerHTML=sorted.map((p,i)=>{
+    const isLow=lowSet.has(p.name);
+    return '<div class="sim-player'+(isLow?" low":"")+(i===0&&simDrawn.length?" top":"")+'"><b>'+(i+1)+'. '+p.name+'</b> <span style="color:var(--muted)">'+p.table+' 桌</span>'+(isLow?' <span class="lag-badge">LOW</span>':"")+'<div class="sp-lines">'+p.score+' 分</div><div>'+p.lines+' 條線 · 形狀 '+p.shapes+' 個</div><span class="sim-tier">目前第 '+(i+1)+' 名</span></div>';
+  }).join("");
+  const done=simDrawn.length>=36;
+  $("#btnSimDraw").disabled=!simStarted||done;
+  $("#btnSimAuto").disabled=!simStarted||done;
+  $("#btnSimFast").disabled=!simStarted||done;
+  if(done) stopSimAuto();
+}
+function stopSimAuto(){ if(simTimer){clearInterval(simTimer);simTimer=null;} const b=$("#btnSimAuto"); if(b&&simStarted) b.textContent="⏩ 自動播放（每 0.6 秒抽 1 號）"; }
+function simDrawOne(){
+  if(!simStarted||!simPool.length) return;
+  const n=simPool.pop(); simDrawn.push(n);
+  simPlayers.forEach(p=>{ const c=p.board.find(x=>x.n===n); if(c) c.marked=true; simRecalc(p); });
+  renderSim();
+}
+function startSim(){
+  stopSimAuto(); simStarted=true;
+  simPlayers=Array.from({length:30},(_,i)=>{ const p={name:"模擬"+String(i+1).padStart(2,"0"),table:(Math.floor(i/4)+1),color:SIM_COLORS[i%SIM_COLORS.length],board:simMakeBoard(),lines:0,score:0,shapes:0}; return p; });
+  simPool=shuffle(Array.from({length:36},(_,i)=>i+1)); simDrawn=[];
+  $("#btnSimStart").textContent="🔄 重新產生 30 張盤 · 重跑模擬";
+  renderSim();
+}
+$("#btnSimStart").onclick=startSim;
+$("#btnSimDraw").onclick=simDrawOne;
+$("#btnSimFast").onclick=()=>{ stopSimAuto(); while(simPool.length&&simDrawn.length<20) { const n=simPool.pop(); simDrawn.push(n); simPlayers.forEach(p=>{ const c=p.board.find(x=>x.n===n); if(c) c.marked=true; }); } simPlayers.forEach(simRecalc); renderSim(); };
+$("#btnSimAuto").onclick=()=>{ if(simTimer){ stopSimAuto(); return; } if(!simStarted) return; $("#btnSimAuto").textContent="⏸ 暫停自動播放"; simTimer=setInterval(()=>{ if(simDrawn.length>=36){ stopSimAuto(); return; } simDrawOne(); },600); };
+/* ---------- bank list ---------- */
+
+
+$("#bankList").innerHTML=BANK.map((q,i)=>'<details'+(i<2?" open":"")+'><summary>第 '+(i+1)+' 題 · '+esc(q.cat)+' — '+esc(q.q)+'</summary><div class="q-item">選項：'+q.opts.map(esc).join(" / ")+'<br>✅ 正確答案：<b>'+esc(q.opts[q.a])+'</b> — '+esc(q.note)+'</div></details>').join("");
+/* init：管理員端先顯示號碼追蹤盤；登入管理員帳號後由同步接管 */
+(function init(){
+  board=trackerBoard([]);
+  renderBoard(); updateStats(); runLineTests();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(scheduleShapeFrames);
+  initFirebase();
+})();
+</script>
+</body>
+</html>
