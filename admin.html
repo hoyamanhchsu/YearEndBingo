@@ -363,7 +363,7 @@ body.admin:not(.host) .side-stack,body.admin:not(.host) details.fold,body.admin:
   <header class="hero">
     <span class="eyebrow">管理員端 · 只有你用這頁主持，玩家開 index.html</span>
     <h1>主持控制台，<br><em>你按的每一下全場同步。</em></h1>
-    <p class="lede">這一頁是<b style="color:var(--ink)">管理員／主持專用</b>，不要把連結給玩家（玩家開 <b style="color:var(--ink)">index.html</b>）。用你原本的管理員帳號登入後，抽號、問答、幸運兒、金格加抽、結算都在這裡操作，全場手機即時同步；你不會被算進玩家人數。</p>
+    <p class="lede">這一頁是<b style="color:var(--ink)">管理員／主持專用</b>，不要把連結給玩家（玩家開 <b style="color:var(--ink)">index.html</b>）。用管理員帳號 hoyamanhchsu@gmail.com 登入後，抽號、問答、幸運兒、金格加抽、結算都在這裡操作，全場手機即時同步；你不會被算進玩家人數。</p>
     <div class="hero-meta">
       <span class="pill">👥 規模 <b>40–50 人</b></span>
       <span class="pill">⏱ 一場 <b>約 12 分鐘</b></span>
@@ -383,7 +383,7 @@ body.admin:not(.host) .side-stack,body.admin:not(.host) details.fold,body.admin:
           <input id="inHostPwd" type="password" placeholder="密碼" autocomplete="current-password">
           <button class="btn gold" id="btnHostLogin">管理員登入</button>
         </div>
-        <div class="conn-status" id="connStatus">用你原本的管理員帳號登入。玩家不要開這一頁，他們開 index.html 輸入名字就能玩。</div>
+        <div class="conn-status" id="connStatus">用管理員帳號 hoyamanhchsu@gmail.com 登入。玩家不要開這一頁，他們開 index.html 輸入名字就能玩。</div>
       </div>
       <div class="user-bar" id="userBar" style="display:none">
         <span id="userBarText">—</span><span class="spacer"></span>
@@ -628,7 +628,7 @@ body.admin:not(.host) .side-stack,body.admin:not(.host) details.fold,body.admin:
   <!-- HOST SETUP -->
   <details class="card section fold" style="border-color:#f59e0b;border-width:2px">
 <summary>🛠 主持人部署與賽前檢查 — GitHub Pages ＋ 原 Firebase 專案</summary><div class="fold-body">
-    <p class="sub">正式版拆成兩支獨立 HTML，一起放進你原本的 GitHub repo（GitHub Pages）同一個資料夾：<b style="color:var(--ink)">index.html 是玩家端</b>（QR Code 連這個，玩家輸入名字就能玩，連結不用改）；<b style="color:var(--ink)">admin.html 是管理員端</b>（就是這一頁，只給你自己用，不要把連結給玩家）。同步用你 <b style="color:var(--ink)">2025 原本的 Firebase 專案</b>（yearendbingo），資料寫在 <span class="kbd">v3_players</span>、<span class="kbd">v3_game</span>、<span class="kbd">v3_pending</span>、<span class="kbd">v3_public</span> 四個集合，不會動到舊版資料；管理員登入沿用你原本的管理員帳號。兩支檔案各自獨立、不用共用檔，之後改規則或題庫時兩支一起換新版即可（題庫只在 admin.html）。</p>
+    <p class="sub">正式版拆成兩支獨立 HTML，一起放進 GitHub repo hoyamanhchsu/YearEndBingo（GitHub Pages）同一個資料夾：<b style="color:var(--ink)">index.html 是玩家端</b>（QR Code 連這個，玩家輸入名字就能玩）；<b style="color:var(--ink)">admin.html 是管理員端</b>（就是這一頁，只給你自己用，不要把連結給玩家）。同步用 <b style="color:var(--ink)">Firebase 專案 yearendbingo-2027</b>，資料寫在 <span class="kbd">v3_players</span>、<span class="kbd">v3_game</span>、<span class="kbd">v3_pending</span>、<span class="kbd">v3_public</span> 四個集合，管理員登入用 hoyamanhchsu@gmail.com。兩支檔案各自獨立、不用共用檔，之後改規則或題庫時兩支一起換新版即可（題庫只在 admin.html）。</p>
     <h3 style="margin-top:14px">賽前檢查（5 分鐘，兩支手機）</h3>
     <ul class="clean">
       <li><b>1.</b> 手機 A 開 <b>admin.html</b> 用管理員帳號登入；手機 B 開 <b>index.html</b> 輸入名字進入遊戲，管理台人數要 +1（你自己不算人數）。</li>
@@ -643,22 +643,22 @@ body.admin:not(.host) .side-stack,body.admin:not(.host) details.fold,body.admin:
   allow read: if request.auth != null;
   allow write: if request.auth != null
     &amp;&amp; (request.auth.uid == uid
-        || request.auth.uid == "z6bA9TzIhPUqXBxSyoIlZGBETwy1");
+        || request.auth.uid == "fNP1zLQMVSgaYN2kyugwNlJ8Y4h1");
 }
 match /v3_game/{doc} {
   allow read: if request.auth != null;
   allow write: if request.auth != null
-    &amp;&amp; request.auth.uid == "z6bA9TzIhPUqXBxSyoIlZGBETwy1";
+    &amp;&amp; request.auth.uid == "fNP1zLQMVSgaYN2kyugwNlJ8Y4h1";
 }
 match /v3_pending/{uid} {
   allow read, write: if request.auth != null
     &amp;&amp; (request.auth.uid == uid
-        || request.auth.uid == "z6bA9TzIhPUqXBxSyoIlZGBETwy1");
+        || request.auth.uid == "fNP1zLQMVSgaYN2kyugwNlJ8Y4h1");
 }
 match /v3_public/{doc} {
   allow read: if request.auth != null;
   allow write: if request.auth != null
-    &amp;&amp; request.auth.uid == "z6bA9TzIhPUqXBxSyoIlZGBETwy1";
+    &amp;&amp; request.auth.uid == "fNP1zLQMVSgaYN2kyugwNlJ8Y4h1";
 }</div>
     <p class="sub" style="margin-top:8px">免費額度考量：排行榜由管理員端彙整成一份文件同步，玩家手機不用各自監聽全場 45 份資料；一場 45 人約用幾千次讀寫，遠低於 Firestore 免費額度（每天 5 萬次讀取），不用花錢。同一支手機同時開兩頁測試也可以：管理員登入與玩家身分分開保存，不會互相踢掉；但正式場建議你用自己的手機開 admin.html 就好。</p>
   </div></details>
@@ -751,15 +751,14 @@ const BANK=[
      里程碑 40 / 65 / 95 分。
    ============================================================ */
 const DRAW_LIMIT_DEFAULT=20, GAME_SECONDS=720, QUIZ_SECONDS=15, LUCKY_SECONDS=20, GOLD_EXTRA_MAX=3;
-const HOST_UID="z6bA9TzIhPUqXBxSyoIlZGBETwy1";
+const HOST_UID="fNP1zLQMVSgaYN2kyugwNlJ8Y4h1";
 const firebaseConfig={
-  apiKey:"AIzaSyCLTGzCZUQm2ZzqfdBHk9D4xYpagaVtX7w",
-  authDomain:"yearendbingo.firebaseapp.com",
-  projectId:"yearendbingo",
-  storageBucket:"yearendbingo.firebasestorage.app",
-  messagingSenderId:"563353011392",
-  appId:"1:563353011392:web:717976a176bc22a04d5925",
-  measurementId:"G-M6EVYSPNJ9"
+  apiKey:"AIzaSyC3BaO2hwdo_vRPDHbfx5uR-yg9zfM3WHA",
+  authDomain:"yearendbingo-2027.firebaseapp.com",
+  projectId:"yearendbingo-2027",
+  storageBucket:"yearendbingo-2027.firebasestorage.app",
+  messagingSenderId:"181609051022",
+  appId:"1:181609051022:web:257499f0aa2a95d6dc6adf",
 };
 let auth=null, db=null, me=null, isHost=false, myDoc=null, joined=false;
 let game=freshGame();
@@ -1102,7 +1101,7 @@ function initFirebase(){
     me=user;
     if(!user){ joined=false; isHost=false; document.body.classList.remove("host"); showLogin(); return; }
     if(user.uid===HOST_UID){ enterHost(); return; }
-    connMsg("⚠ 這個帳號不是管理員帳號，已登出。請用你原本的管理員帳號登入。",true);
+    connMsg("⚠ 這個帳號不是管理員帳號，已登出。請用管理員帳號 hoyamanhchsu@gmail.com 登入。",true);
     auth.signOut().catch(()=>{});
     joined=false; isHost=false; document.body.classList.remove("host"); showLogin();
   });
